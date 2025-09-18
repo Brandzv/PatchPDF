@@ -8,7 +8,10 @@
     "preview": "astro preview",
     "astro": "astro"
   },
+  "devDependencies": {
+    "astro": "^5.13.7"
+  },
   "dependencies": {
-    "astro": "^5.13.6"
+    "@fontsource/atkinson-hyperlegible": "^5.2.7"
   }
 }
