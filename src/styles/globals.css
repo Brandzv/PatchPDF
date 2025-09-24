@@ -1,7 +1,8 @@
 /* ===== VARIABLES ===== */
 :root {
-	--color-primary: #000000;
-	--color-secondary: #ffffff;
+	--color-primary: #222222;
+	--color-secondary: #f9f9f9;
+	--color-text: #111111;
 	--color-accent: #f7005d;
 
 	/* Tamaños de fuente */
@@ -28,6 +29,12 @@
 	--z-1: 100;
 	--z-2: 200;
 	--z-3: 300;
+}
+
+:root.dark {
+	--color-primary: #e5e5e5;
+	--color-secondary: #121212;
+	--color-text: #f1f1f1;
 }
 
 /* ===== CONFIGURACIÓN BASE ===== */
@@ -77,7 +84,7 @@ h6 {
 }
 
 a {
-	color: var(--color-primary);
+	color: var(--color-text);
 	text-decoration: none;
 }
 
