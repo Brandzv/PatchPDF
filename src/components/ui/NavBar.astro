@@ -122,6 +122,31 @@ import GitHubIcon from "../icons/Github.astro";
 	.toggle:checked + .slider:before {
 		transform: translateX(30px);
 	}
+
+	@media (max-width: 1200px) {
+		.navbar {
+			border-right: none;
+			border-left: none;
+		}
+	}
+
+	@media (max-width: 480px) {
+		.navbar {
+			padding: 0 10px;
+		}
+
+		.navbar-brand {
+			gap: 3px;
+		}
+
+		.navbar-links {
+			gap: 10px;
+		}
+
+		.navbar-brand h1 {
+			font-size: 1.5rem;
+		}
+	}
 </style>
 
 <script>
