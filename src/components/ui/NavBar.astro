@@ -1,0 +1,151 @@
+---
+import Logo from "../../assets/logo.webp";
+import GitHubIcon from "../icons/Github.astro";
+---
+
+<nav class="navbar">
+	<div class="navbar-brand">
+		<img src={Logo.src} width="40" height="40" alt="Logo" />
+		<h1>OhMyPdf</h1>
+	</div>
+
+	<div class="navbar-links">
+		<a
+			href="https://github.com/Brandzv/OhMyPdf"
+			target="_blank"
+			rel="noopener noreferrer"
+		>
+			<GitHubIcon width="36" height="36" />
+		</a>
+
+		<!-- From Uiverse.io by andrew-demchenk0 -->
+		<!-- https://uiverse.io/andrew-demchenk0/tiny-fish-66 -->
+		<label class="switch">
+			<input class="toggle" type="checkbox" id="theme-toggle" />
+			<span class="slider"></span>
+			<span class="card-side"></span>
+		</label>
+	</div>
+</nav>
+
+<style>
+	.navbar {
+		background: var(--color-secondary);
+		border-right: 2px solid var(--color-primary);
+		border-bottom: 2px solid var(--color-primary);
+		border-left: 2px solid var(--color-primary);
+		display: flex;
+		padding: 0 20px;
+		height: 60px;
+		width: 100%;
+		position: sticky;
+		top: 0;
+		z-index: 1001;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.navbar-brand {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+
+	.navbar-brand h1 {
+		color: var(--color-text);
+		margin: 0;
+		font-size: 2rem;
+	}
+
+	.navbar-links {
+		display: flex;
+		align-items: center;
+		gap: 20px;
+		margin-right: 9px;
+	}
+
+	/* From Uiverse.io by andrew-demchenk0 */
+	.switch {
+		--input-focus: var(--color-secondary);
+		--font-color: var(--color-primary);
+		--bg-color: var(--color-secondary);
+		--main-color: var(--color-primary);
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		align-items: center;
+		gap: 30px;
+		width: 50px;
+		height: 20px;
+	}
+
+	.toggle {
+		opacity: 0;
+		width: 0;
+		height: 0;
+	}
+
+	.slider {
+		box-sizing: border-box;
+		border-radius: 5px;
+		border: 2px solid var(--main-color);
+		box-shadow: 4px 4px var(--main-color);
+		position: absolute;
+		cursor: pointer;
+		top: 0;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		background-color: var(--bg-colorcolor);
+		transition: 0.3s;
+	}
+
+	.slider:before {
+		box-sizing: border-box;
+		position: absolute;
+		content: "";
+		height: 20px;
+		width: 20px;
+		border: 2px solid var(--main-color);
+		border-radius: 5px;
+		left: -2px;
+		bottom: 2px;
+		background-color: var(--bg-color);
+		box-shadow: 0 3px 0 var(--main-color);
+		transition: 0.3s;
+	}
+
+	.toggle:checked + .slider {
+		background-color: var(--input-focus);
+	}
+
+	.toggle:checked + .slider:before {
+		transform: translateX(30px);
+	}
+</style>
+
+<script>
+	document.addEventListener("DOMContentLoaded", () => {
+		const themeToggle = document.getElementById("theme-toggle");
+		const savedTheme = localStorage.getItem("theme") || "light";
+		document.documentElement.className = savedTheme;
+
+		themeToggle?.addEventListener("click", () => {
+			const newTheme = document.documentElement.classList.contains("dark")
+				? "light"
+				: "dark";
+			document.documentElement.className = newTheme;
+			localStorage.setItem("theme", newTheme);
+		});
+
+		const toggle = document.getElementById(
+			"theme-toggle"
+		) as HTMLInputElement;
+		if (toggle) {
+			toggle.checked = localStorage.getItem("tema") === "light";
+			toggle.onchange = () =>
+				localStorage.setItem("tema", toggle.checked ? "light" : "dark");
+		}
+	});
+</script>
