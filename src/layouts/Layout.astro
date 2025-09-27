@@ -1,8 +1,8 @@
 ---
 import "@fontsource/atkinson-hyperlegible/400.css";
 import "@fontsource/atkinson-hyperlegible/700.css";
-import "../styles/globals.css";
-import NAVBAR from "../components/ui/NavBar.astro";
+import "@styles/globals.css";
+import Navbar from "@components/ui/NavBar.astro";
 
 export interface Props {
 	title?: string;
@@ -42,7 +42,7 @@ const { title, description } = Astro.props;
 	</head>
 	<body>
 		<div class="container">
-			<NAVBAR />
+			<Navbar />
 			<slot />
 		</div>
 	</body>
