@@ -1,0 +1,26 @@
+<button class="tool-button">
+	<slot />
+</button>
+
+<style>
+	.tool-button {
+		background-color: var(--color-secondary);
+		color: var(--color-primary);
+		padding: 5px 0;
+		border: 2px solid var(--color-primary);
+		box-shadow: 3px 3px 0px 0px var(--color-primary);
+		transition: box-shadow 0.3s ease-in-out;
+		width: 100%;
+		font-size: 14px;
+		font-weight: bold;
+		cursor: pointer;
+	}
+
+	.tool-button:hover {
+		background-color: var(--color-accent);
+		padding: 5px 0;
+		border: none;
+		box-shadow: 5px 5px 0px 0px var(--color-primary);
+		width: 100%;
+	}
+</style>
