@@ -1,0 +1,37 @@
+---
+import UploadIcon from "@components/icons/UploadIcon.astro";
+---
+
+<label for="file" class="labelFile">
+	<span>
+		<UploadIcon />
+	</span>
+	<p class="drag-and-drop-text">Arrastra o selecciona un archivo PDF</p>
+</label>
+<input class="input" name="text" id="file" type="file" />
+
+<style>
+	.input {
+		max-width: 190px;
+		display: none;
+	}
+
+	.labelFile {
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		height: 140px;
+		border: 2px solid var(--color-primary);
+		align-items: center;
+		text-align: center;
+		padding: 5px;
+		color: var(--color-text);
+		cursor: pointer;
+	}
+
+	.drag-and-drop-text {
+		margin: 6px;
+		font-size: 15px;
+		opacity: 80%;
+	}
+</style>
