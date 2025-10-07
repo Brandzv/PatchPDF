@@ -1,0 +1,81 @@
+---
+import DragAndDropFile from "@components/ui/DragAndDropFile.astro";
+import ToolButton from "@components/ui/ToolButton.astro";
+import Button from "@components/ui/Button.astro";
+---
+
+<ul class="sidebar-tools">
+	<!-- ------------------------------ -->
+	<h4>
+		<span>Archivos PDF</span>
+		<div class="menu-separator"></div>
+	</h4>
+	<li>
+		<DragAndDropFile />
+	</li>
+	<!-- ------------------------------ -->
+	<h4>
+		<span>Documentos</span>
+		<div class="menu-separator"></div>
+	</h4>
+	<li>
+		<!-- TODO: Aquí se mostrarán los archivos PDF cargados -->
+		<a href="#">No hay archivos</a>
+	</li>
+	<!-- ------------------------------ -->
+	<h4>
+		<span>Herramientas</span>
+		<div class="menu-separator"></div>
+	</h4>
+	<li class="tools-list">
+		<ToolButton>Combinar PDFs</ToolButton>
+		<ToolButton>Dividir PDFs</ToolButton>
+		<ToolButton>Comprimir PDFs</ToolButton>
+		<ToolButton>Extraer páginas</ToolButton>
+	</li>
+	<!-- ------------------------------ -->
+	<h4>
+		<span>Edición</span>
+		<div class="menu-separator"></div>
+	</h4>
+	<li class="edit-list">
+		<Button>Rotar PDF</Button>
+		<Button>Eliminar páginas</Button>
+		<Button>Agregar marcas de agua</Button>
+		<Button>Agregar números de página</Button>
+	</li>
+</ul>
+
+<style>
+	.sidebar-tools {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+	}
+
+	.sidebar-tools h4 {
+		font-size: 17px;
+		color: var(--color-text);
+		text-transform: uppercase;
+	}
+
+	.menu-separator {
+		height: 1px;
+		background-color: var(--color-primary);
+		margin-top: 5px;
+	}
+
+	.tools-list {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0.7rem;
+		margin: auto;
+	}
+
+	.edit-list {
+		display: flex;
+		flex-direction: column;
+		gap: 0.4rem;
+		box-sizing: border-box;
+	}
+</style>
