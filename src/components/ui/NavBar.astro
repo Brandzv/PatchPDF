@@ -1,12 +1,19 @@
 ---
+import MenuIcon from "@components/icons/MenuIcon.astro";
 import Logo from "@assets/logo.webp";
 import GitHubIcon from "@components/icons/Github.astro";
 ---
 
 <nav class="navbar">
-	<div class="navbar-brand">
-		<img src={Logo.src} width="40" height="40" alt="Logo" />
-		<h1>OhMyPdf</h1>
+	<div class="navbar-header">
+		<button class="button-menu" id="button-menu">
+			<MenuIcon />
+		</button>
+
+		<a class="navbar-brand" href="/">
+			<img src={Logo.src} width="40" height="40" alt="Logo" />
+			<h1>PatchPDF</h1>
+		</a>
 	</div>
 
 	<div class="navbar-links">
@@ -44,10 +51,20 @@ import GitHubIcon from "@components/icons/Github.astro";
 		justify-content: space-between;
 	}
 
-	.navbar-brand {
+	.navbar-header {
 		display: flex;
 		align-items: center;
 		gap: 10px;
+	}
+
+	.button-menu {
+		display: none;
+	}
+
+	.navbar-brand {
+		display: flex;
+		align-items: center;
+		gap: 3px;
 	}
 
 	.navbar-brand h1 {
@@ -130,6 +147,18 @@ import GitHubIcon from "@components/icons/Github.astro";
 		}
 	}
 
+	@media (max-width: 768px) {
+		.button-menu {
+			background: none;
+			border: none;
+			cursor: pointer;
+			padding: 0px;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+		}
+	}
+
 	@media (max-width: 480px) {
 		.navbar {
 			padding: 0 10px;
@@ -151,6 +180,15 @@ import GitHubIcon from "@components/icons/Github.astro";
 
 <script>
 	document.addEventListener("DOMContentLoaded", () => {
+		// Sidebar toggle
+		const menuIcon = document.getElementById("button-menu");
+		if (!menuIcon) return;
+
+		menuIcon.addEventListener("click", () => {
+			window.dispatchEvent(new CustomEvent("toggleSidebar"));
+		});
+
+		// Theme toggle
 		const themeToggle = document.getElementById("theme-toggle");
 		const savedTheme = localStorage.getItem("theme") || "light";
 		document.documentElement.className = savedTheme;
