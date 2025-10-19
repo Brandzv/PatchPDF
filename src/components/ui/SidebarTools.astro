@@ -19,8 +19,7 @@ import Button from "@components/ui/Button.astro";
 		<div class="menu-separator"></div>
 	</h4>
 	<li>
-		<!-- TODO: Aquí se mostrarán los archivos PDF cargados -->
-		<a href="#">No hay archivos</a>
+		<ul class="file-list" id="drop-text">No hay archivos</ul>
 	</li>
 	<!-- ------------------------------ -->
 	<h4>
@@ -63,6 +62,13 @@ import Button from "@components/ui/Button.astro";
 		height: 1px;
 		background-color: var(--color-primary);
 		margin-top: 5px;
+	}
+
+	.file-list {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+		color: var(--color-text);
 	}
 
 	.tools-list {

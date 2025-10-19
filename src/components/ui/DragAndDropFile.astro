@@ -8,7 +8,7 @@ import UploadIcon from "@components/icons/UploadIcon.astro";
 	</span>
 	<p class="drag-and-drop-text">Arrastra o selecciona un archivo PDF</p>
 </label>
-<input class="input" name="text" id="file" type="file" />
+<input class="input" id="file" type="file" multiple />
 
 <style>
 	.input {
@@ -35,3 +35,20 @@ import UploadIcon from "@components/icons/UploadIcon.astro";
 		opacity: 80%;
 	}
 </style>
+
+<script>
+	const inputMultiple = document.getElementById("file") as HTMLInputElement;
+	const fileList = document.getElementById("drop-text");
+
+	if (inputMultiple && fileList) {
+		inputMultiple.addEventListener("change", function () {
+			fileList.innerHTML = "";
+			if (!this.files) return;
+			for (const archivo of this.files) {
+				const li = document.createElement("li");
+				li.textContent = archivo.name;
+				fileList.appendChild(li);
+			}
+		});
+	}
+</script>
