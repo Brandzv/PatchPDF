@@ -4,6 +4,7 @@
 	--color-secondary: #f9f9f9;
 	--color-text: #111111;
 	--color-accent: #f7005d;
+	--color-button-delete-bg: #eaeaea;
 
 	/* Tamaños de fuente */
 	--font-size-sm: 0.875rem; /* 14px */
@@ -35,6 +36,7 @@
 	--color-primary: #e5e5e5;
 	--color-secondary: #121212;
 	--color-text: #f1f1f1;
+	--color-button-delete-bg: #aaaaaa10;
 }
 
 /* ===== CONFIGURACIÓN BASE ===== */
