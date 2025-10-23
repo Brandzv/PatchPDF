@@ -1,5 +1,6 @@
 ---
 import UploadIcon from "@components/icons/UploadIcon.astro";
+import DeleteIcon from "@components/icons/DeleteIcon.astro";
 ---
 
 <label for="file" class="labelFile">
@@ -9,6 +10,10 @@ import UploadIcon from "@components/icons/UploadIcon.astro";
 	<p class="drag-and-drop-text">Arrastra o selecciona un archivo PDF</p>
 </label>
 <input class="input" id="file" type="file" multiple />
+
+<template id="delete-icon-template">
+	<DeleteIcon />
+</template>
 
 <style>
 	.input {
@@ -34,24 +39,82 @@ import UploadIcon from "@components/icons/UploadIcon.astro";
 		font-size: 15px;
 		opacity: 80%;
 	}
+
+	/* From Uiverse.io by mrhyddenn */
+	:global(.delete-button) {
+		color: var(--color-text);
+		background: none;
+		border: none;
+		padding: 6px 8px;
+		border-radius: 6px;
+		cursor: pointer;
+	}
+
+	:global(.delete-button):hover {
+		color: var(--color-secondary);
+		background: var(--color-accent);
+		border: none;
+		transition: 0.5s;
+	}
 </style>
 
 <script>
-	const inputMultiple = document.getElementById("file") as HTMLInputElement;
+	const fileInput = document.getElementById("file") as HTMLInputElement;
 	const fileList = document.getElementById("drop-text");
+	const deleteIconTemplate = document.getElementById("delete-icon-template");
 
-	if (inputMultiple && fileList) {
-		inputMultiple.addEventListener("change", function () {
+	if (fileInput && fileList && deleteIconTemplate) {
+		let uploadedFiles: File[] = [];
+
+		fileInput.addEventListener("change", function () {
 			if (fileList.innerHTML === "No hay archivos") {
 				fileList.innerHTML = "";
 			}
 
 			if (!this.files) return;
-			for (const archivo of this.files) {
-				const li = document.createElement("li");
-				li.textContent = archivo.name;
-				fileList.appendChild(li);
-			}
+
+			uploadedFiles = [...uploadedFiles, ...Array.from(this.files)];
+
+			updateFileList();
+			updateInputFiles();
 		});
+
+		function updateFileList() {
+			if (!fileList) return;
+			fileList.innerHTML = "";
+
+			if (uploadedFiles.length === 0) {
+				fileList.innerHTML = "No hay archivos";
+				return;
+			}
+
+			uploadedFiles.forEach((file, index) => {
+				const listItem = document.createElement("li");
+				listItem.textContent = file.name;
+				listItem.style.display = "flex";
+				listItem.style.justifyContent = "space-between";
+				listItem.style.alignItems = "center";
+
+				const deleteButton = document.createElement("button");
+				if (!deleteIconTemplate) return;
+				deleteButton.innerHTML = deleteIconTemplate.innerHTML;
+				deleteButton.classList.add("delete-button");
+
+				deleteButton.addEventListener("click", () => {
+					uploadedFiles.splice(index, 1);
+					updateInputFiles();
+					updateFileList();
+				});
+
+				listItem.appendChild(deleteButton);
+				fileList.appendChild(listItem);
+			});
+		}
+
+		function updateInputFiles() {
+			const dataTransfer = new DataTransfer();
+			uploadedFiles.forEach((file) => dataTransfer.items.add(file));
+			fileInput.files = dataTransfer.files;
+		}
 	}
 </script>
