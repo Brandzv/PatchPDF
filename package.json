@@ -9,10 +9,11 @@
     "astro": "astro"
   },
   "devDependencies": {
-    "astro": "^5.13.7"
+    "astro": "^5.16.2"
   },
   "dependencies": {
     "@fontsource/atkinson-hyperlegible": "^5.2.7",
+    "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^5.4.296"
   },
   "packageManager": "pnpm@10.18.3+sha512.bbd16e6d7286fd7e01f6b3c0b3c932cda2965c06a908328f74663f10a9aea51f1129eea615134bf992831b009eabe167ecb7008b597f40ff9bc75946aadfb08d"
