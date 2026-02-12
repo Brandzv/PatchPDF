@@ -70,20 +70,20 @@ import DeleteIcon from "@components/icons/DeleteIcon.astro";
 </style>
 
 <script>
-	const fileInput = document.getElementById("file") as HTMLInputElement;
-	const dropZone = document.getElementById("drop-zone") as HTMLElement;
+	const fileInput = document.getElementById("file");
+	const dropZone = document.getElementById("drop-zone");
 	const fileList = document.getElementById("drop-text");
 	const deleteIconTemplate = document.getElementById("delete-icon-template");
 
-	if (fileInput && dropZone && fileList && deleteIconTemplate) {
-		let uploadedFiles: File[] = [];
+	if (fileInput && dropZone) {
+		let uploadedFiles = [];
 
 		fileInput.value = "";
 
 		// Selección por input
 		fileInput.addEventListener("change", (ev) => {
-			const target = ev.target as HTMLInputElement;
-			if (!target.files) return;
+			const target = ev.target;
+			if (!target || !target.files) return;
 			handleFiles(target.files);
 		});
 
@@ -108,12 +108,12 @@ import DeleteIcon from "@components/icons/DeleteIcon.astro";
 			});
 		});
 
-		dropZone.addEventListener("drop", (e: DragEvent) => {
+		dropZone.addEventListener("drop", (e) => {
 			if (!e.dataTransfer) return;
 			handleFiles(e.dataTransfer.files);
 		});
 
-		function handleFiles(files: FileList) {
+		function handleFiles(files) {
 			if (!files || files.length === 0) return;
 
 			// Filtrar solo PDFs
@@ -128,6 +128,7 @@ import DeleteIcon from "@components/icons/DeleteIcon.astro";
 			uploadedFiles = [...uploadedFiles, ...validFiles];
 			updateFileList();
 			updateInputFiles();
+			emitFilesChanged();
 		}
 
 		function updateFileList() {
@@ -149,14 +150,18 @@ import DeleteIcon from "@components/icons/DeleteIcon.astro";
 				nameSpan.textContent = file.name;
 
 				const deleteButton = document.createElement("button");
-				if (!deleteIconTemplate) return;
-				deleteButton.innerHTML = deleteIconTemplate.innerHTML;
+				if (deleteIconTemplate) {
+					deleteButton.innerHTML = deleteIconTemplate.innerHTML;
+				} else {
+					deleteButton.textContent = "Eliminar";
+				}
 				deleteButton.classList.add("delete-button");
 
 				deleteButton.addEventListener("click", () => {
 					uploadedFiles.splice(index, 1);
 					updateInputFiles();
 					updateFileList();
+					emitFilesChanged();
 				});
 
 				li.appendChild(nameSpan);
@@ -169,6 +174,13 @@ import DeleteIcon from "@components/icons/DeleteIcon.astro";
 			const data = new DataTransfer();
 			uploadedFiles.forEach((file) => data.items.add(file));
 			fileInput.files = data.files;
+		}
+
+		function emitFilesChanged() {
+			const event = new CustomEvent("pdf-files-changed", {
+				detail: { files: [...uploadedFiles] }
+			});
+			window.dispatchEvent(event);
 		}
 	}
 </script>
