@@ -1,7 +1,6 @@
----
+﻿---
 import DragAndDropFile from "@components/ui/DragAndDropFile.astro";
 import ToolButton from "@components/ui/ToolButton.astro";
-import Button from "@components/ui/Button.astro";
 ---
 
 <ul class="sidebar-tools">
@@ -23,25 +22,14 @@ import Button from "@components/ui/Button.astro";
 	</li>
 	<!-- ------------------------------ -->
 	<h4>
-		<span>Herramientas</span>
-		<div class="menu-separator"></div>
-	</h4>
-	<li class="tools-list">
-		<ToolButton>Combinar PDFs</ToolButton>
-		<ToolButton>Dividir PDFs</ToolButton>
-		<ToolButton>Comprimir PDFs</ToolButton>
-		<ToolButton>Extraer páginas</ToolButton>
-	</li>
-	<!-- ------------------------------ -->
-	<h4>
 		<span>Edición</span>
 		<div class="menu-separator"></div>
 	</h4>
 	<li class="edit-list">
-		<Button>Rotar PDF</Button>
-		<Button>Eliminar páginas</Button>
-		<Button>Agregar marcas de agua</Button>
-		<Button>Agregar números de página</Button>
+		<ToolButton>Comprimir PDFs</ToolButton>
+		<ToolButton>Marca de agua</ToolButton>
+		<ToolButton>Números de páginas</ToolButton>
+		<ToolButton>Guardar</ToolButton>
 	</li>
 </ul>
 
@@ -71,17 +59,10 @@ import Button from "@components/ui/Button.astro";
 		color: var(--color-text);
 	}
 
-	.tools-list {
+	.edit-list {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
 		gap: 0.7rem;
 		margin: auto;
-	}
-
-	.edit-list {
-		display: flex;
-		flex-direction: column;
-		gap: 0.4rem;
-		box-sizing: border-box;
 	}
 </style>
