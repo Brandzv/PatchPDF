@@ -26,10 +26,10 @@ import ToolButton from "@components/ui/ToolButton.astro";
 		<div class="menu-separator"></div>
 	</h4>
 	<li class="edit-list">
-		<ToolButton>Comprimir PDFs</ToolButton>
-		<ToolButton>Marca de agua</ToolButton>
-		<ToolButton>Números de páginas</ToolButton>
-		<ToolButton>Guardar</ToolButton>
+		<ToolButton data-pdf-action="compress">Comprimir PDFs</ToolButton>
+		<ToolButton data-pdf-action="watermark">Marca de agua</ToolButton>
+		<ToolButton data-pdf-action="page-numbers">Números de páginas</ToolButton>
+		<ToolButton data-pdf-action="save">Guardar</ToolButton>
 	</li>
 </ul>
 
@@ -66,3 +66,24 @@ import ToolButton from "@components/ui/ToolButton.astro";
 		margin: auto;
 	}
 </style>
+
+<script>
+	import { PDF_EDITOR_ACTION_EVENT } from "@components/js/pdf-editor-events";
+
+	const toolsRoot = document.querySelector(".sidebar-tools");
+
+	toolsRoot?.addEventListener("click", (event) => {
+		const target = event.target as HTMLElement;
+		const button = target.closest("[data-pdf-action]");
+		if (!(button instanceof HTMLElement)) return;
+
+		const action = button.dataset.pdfAction;
+		if (!action) return;
+
+		window.dispatchEvent(
+			new CustomEvent(PDF_EDITOR_ACTION_EVENT, {
+				detail: { action }
+			})
+		);
+	});
+</script>

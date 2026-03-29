@@ -1,4 +1,8 @@
-<button class="tool-button">
+---
+const { class: className, ...props } = Astro.props;
+---
+
+<button class={`tool-button ${className ?? ""}`.trim()} {...props}>
 	<slot />
 </button>
 
