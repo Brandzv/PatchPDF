@@ -70,6 +70,8 @@ import DeleteIcon from "@components/icons/DeleteIcon.astro";
 </style>
 
 <script>
+	import { PDF_FILES_CHANGED_EVENT } from "@components/js/pdf-editor-events";
+
 	const fileInput = document.getElementById("file");
 	const dropZone = document.getElementById("drop-zone");
 	const fileList = document.getElementById("drop-text");
@@ -177,7 +179,7 @@ import DeleteIcon from "@components/icons/DeleteIcon.astro";
 		}
 
 		function emitFilesChanged() {
-			const event = new CustomEvent("pdf-files-changed", {
+			const event = new CustomEvent(PDF_FILES_CHANGED_EVENT, {
 				detail: { files: [...uploadedFiles] }
 			});
 			window.dispatchEvent(event);

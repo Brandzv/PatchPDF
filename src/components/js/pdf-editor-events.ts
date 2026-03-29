@@ -1,0 +1,39 @@
+export const PDF_FILES_CHANGED_EVENT = "pdf-files-changed";
+export const PDF_PREVIEW_RENDERED_EVENT = "pdf-preview-rendered";
+export const PDF_EDITOR_ACTION_EVENT = "pdf-editor-action";
+export const PDF_EDITOR_DOCUMENT_UPDATED_EVENT = "pdf-editor-document-updated";
+
+export type SidebarPdfAction =
+	| "compress"
+	| "watermark"
+	| "page-numbers"
+	| "save";
+
+export type PagePdfAction = "rotate-page" | "delete-page" | "reorder-pages";
+
+export type PdfEditorAction = SidebarPdfAction | PagePdfAction;
+
+export type PdfFilesChangedDetail = {
+	files: File[];
+};
+
+export type PdfPreviewPageRef = {
+	fileIndex: number;
+	pageNumber: number;
+	renderIndex: number;
+};
+
+export type PdfPreviewRenderedDetail = {
+	pages: PdfPreviewPageRef[];
+};
+
+export type PdfEditorActionDetail = {
+	action: PdfEditorAction;
+	pageIndex?: number;
+	toIndex?: number;
+};
+
+export type PdfEditorDocumentUpdatedDetail = {
+	pdfBytes: Uint8Array | null;
+	pageRotations?: number[];
+};

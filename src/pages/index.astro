@@ -2,6 +2,7 @@
 import Sidebar from "@components/ui/SideBar.astro";
 import Layout from "@layouts/Layout.astro";
 import pdfPreview from "@components/js/pdf-preview.ts?url";
+import pdfEditor from "@components/js/pdf-editor.ts?url";
 ---
 
 <Layout title="PatchPDF" description="Servicio de procesamiento de PDF">
@@ -11,6 +12,7 @@ import pdfPreview from "@components/js/pdf-preview.ts?url";
 </Layout>
 
 <script type="module" src={pdfPreview}></script>
+<script type="module" src={pdfEditor}></script>
 
 <style>
 	:global(#pdf-preview) {
@@ -29,5 +31,29 @@ import pdfPreview from "@components/js/pdf-preview.ts?url";
 		border: 1px solid var(--color-primary);
 		border-radius: 6px;
 		box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+	}
+
+	:global(.pdf-page-card) {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+	}
+
+	:global(.pdf-page-actions) {
+		display: flex;
+		justify-content: flex-end;
+	}
+
+	:global(.pdf-page-action) {
+		background: var(--color-secondary);
+		color: var(--color-primary);
+		border: none;
+		font-size: 12px;
+		font-weight: bold;
+		cursor: pointer;
+	}
+
+	:global(.pdf-page-action:hover) {
+		background: var(--color-accent);
 	}
 </style>

@@ -1,21 +1,29 @@
 import * as pdfjsLib from "pdfjs-dist";
 import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import {
+	PDF_EDITOR_ACTION_EVENT,
+	PDF_EDITOR_DOCUMENT_UPDATED_EVENT,
+	PDF_PREVIEW_RENDERED_EVENT,
+	type PdfEditorActionDetail,
+	type PdfEditorDocumentUpdatedDetail,
+	type PdfPreviewPageRef
+} from "@components/js/pdf-editor-events";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
 
-type PdfFilesChangedEvent = CustomEvent<{ files: File[] }>;
+type PdfEditorDocumentUpdatedEvent = CustomEvent<PdfEditorDocumentUpdatedDetail>;
 type RenderTask = () => Promise<void>;
 
 const THUMBNAIL_SCALE = 0.31;
 const MAX_CONCURRENT_RENDERS = 4;
-
-function isPdf(file: File) {
-	return (
-		file.type === "application/pdf" ||
-		file.type.toLowerCase().includes("pdf") ||
-		file.name.toLowerCase().endsWith(".pdf")
-	);
-}
+const ROTATE_ICON_SVG = `
+	<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+		<path
+			d="M15.55 5.55A7 7 0 1 0 19 11h-2a5 5 0 1 1-1.46-3.54L13 10h7V3z"
+			fill="currentColor"
+		/>
+	</svg>
+`;
 
 function getPreviewContainer() {
 	return document.getElementById("pdf-preview");
@@ -24,6 +32,65 @@ function getPreviewContainer() {
 function clearPreview() {
 	const container = getPreviewContainer();
 	if (container) container.innerHTML = "";
+}
+
+function dispatchPreviewRendered(pages: PdfPreviewPageRef[]) {
+	window.dispatchEvent(
+		new CustomEvent(PDF_PREVIEW_RENDERED_EVENT, {
+			detail: { pages }
+		})
+	);
+}
+
+function createPageCard(container: HTMLElement, pageIndex: number) {
+	const card = document.createElement("article");
+	card.className = "pdf-page-card";
+	card.dataset.pageIndex = String(pageIndex);
+	card.style.display = "flex";
+	card.style.flexDirection = "column";
+	card.style.gap = "6px";
+
+	const actions = document.createElement("div");
+	actions.className = "pdf-page-actions";
+	actions.style.display = "flex";
+	actions.style.justifyContent = "space-between";
+	actions.style.alignItems = "center";
+
+	const rotateButton = document.createElement("button");
+	rotateButton.type = "button";
+	rotateButton.className = "pdf-page-action";
+	rotateButton.innerHTML = ROTATE_ICON_SVG;
+	rotateButton.setAttribute("aria-label", "Rotar pagina");
+	rotateButton.title = "Rotar pagina";
+	rotateButton.style.display = "inline-flex";
+	rotateButton.style.alignItems = "center";
+	rotateButton.style.justifyContent = "center";
+	rotateButton.style.width = "28px";
+	rotateButton.style.height = "28px";
+	rotateButton.style.padding = "0";
+	rotateButton.style.cursor = "pointer";
+	rotateButton.addEventListener("click", () => {
+		const detail: PdfEditorActionDetail = { action: "rotate-page", pageIndex };
+		window.dispatchEvent(new CustomEvent(PDF_EDITOR_ACTION_EVENT, { detail }));
+	});
+
+	const pageLabel = document.createElement("span");
+	pageLabel.textContent = `Pagina ${pageIndex + 1}`;
+	pageLabel.style.fontSize = "12px";
+	pageLabel.style.fontWeight = "700";
+	pageLabel.style.color = "var(--color-text)";
+
+	actions.appendChild(pageLabel);
+	actions.appendChild(rotateButton);
+
+	const canvas = document.createElement("canvas");
+	canvas.classList.add("pdf-page-img");
+
+	card.appendChild(actions);
+	card.appendChild(canvas);
+	container.appendChild(card);
+
+	return canvas;
 }
 
 async function runRenderPool(tasks: RenderTask[], concurrency: number) {
@@ -41,23 +108,19 @@ async function runRenderPool(tasks: RenderTask[], concurrency: number) {
 	await Promise.all(workers);
 }
 
-async function renderSinglePdf(file: File, container: HTMLElement, pdfIndex: number) {
-	if (!isPdf(file)) return;
-
+async function renderPdfBytes(
+	pdfBytes: Uint8Array,
+	container: HTMLElement,
+	pageRotations: number[]
+) {
 	let pdf: pdfjsLib.PDFDocumentProxy;
-	let arrayBuffer: ArrayBuffer;
-	try {
-		arrayBuffer = await file.arrayBuffer();
-	} catch (err) {
-		const error = err as Error;
-		console.error("Error leyendo archivo PDF", error?.stack ?? error);
-		return;
-	}
+	const renderBytes = new Uint8Array(pdfBytes.byteLength);
+	renderBytes.set(pdfBytes);
 
 	try {
 		pdf = await pdfjsLib
 			.getDocument({
-				data: arrayBuffer,
+				data: renderBytes,
 				disableFontFace: true,
 				useSystemFonts: false
 			})
@@ -65,11 +128,23 @@ async function renderSinglePdf(file: File, container: HTMLElement, pdfIndex: num
 	} catch (err) {
 		const error = err as Error;
 		console.error("Error en getDocument", error?.stack ?? error);
+		dispatchPreviewRendered([]);
 		return;
 	}
 
+	const pageRefs: PdfPreviewPageRef[] = [];
 	const tasks: RenderTask[] = [];
+
 	for (let pageNum = 1; pageNum <= pdf.numPages; pageNum += 1) {
+		const pageIndex = pageRefs.length;
+		const canvas = createPageCard(container, pageIndex);
+		const ref: PdfPreviewPageRef = {
+			fileIndex: 0,
+			pageNumber: pageNum,
+			renderIndex: pageIndex
+		};
+		pageRefs.push(ref);
+
 		tasks.push(async () => {
 			let page: pdfjsLib.PDFPageProxy;
 			try {
@@ -80,10 +155,14 @@ async function renderSinglePdf(file: File, container: HTMLElement, pdfIndex: num
 				return;
 			}
 
-			const viewport = page.getViewport({ scale: THUMBNAIL_SCALE });
+			const baseRotation = Number.isFinite(page.rotate) ? page.rotate : 0;
+			const extraRotation = pageRotations[pageIndex] ?? 0;
+			const rotation = (baseRotation + extraRotation) % 360;
+			const viewport = page.getViewport({
+				scale: THUMBNAIL_SCALE,
+				rotation
+			});
 			const outputScale = Math.min(window.devicePixelRatio || 1, 1.5);
-
-			const canvas = document.createElement("canvas");
 			const ctx = canvas.getContext("2d");
 			if (!ctx) return;
 
@@ -91,47 +170,40 @@ async function renderSinglePdf(file: File, container: HTMLElement, pdfIndex: num
 			canvas.height = Math.max(1, Math.floor(viewport.height * outputScale));
 			canvas.style.width = `${Math.max(1, Math.floor(viewport.width))}px`;
 			canvas.style.height = `${Math.max(1, Math.floor(viewport.height))}px`;
-			canvas.classList.add("pdf-page-img");
-			container.appendChild(canvas);
 
 			const transform =
-				outputScale !== 1 ? [outputScale, 0, 0, outputScale, 0, 0] : null;
+				outputScale !== 1 ? [outputScale, 0, 0, outputScale, 0, 0] : undefined;
 
 			try {
-				await page.render({ canvasContext: ctx, viewport, transform }).promise;
-				console.log(`Render completado para PDF ${pdfIndex} página ${pageNum}`);
+				await page
+					.render({ canvas, canvasContext: ctx, viewport, transform })
+					.promise;
 			} catch (err) {
 				const error = err as Error;
 				console.error("Error en render", error?.stack ?? error);
-				canvas.remove();
 			}
 		});
 	}
 
 	await runRenderPool(tasks, MAX_CONCURRENT_RENDERS);
-}
-
-export async function renderPDFPreviews(files: File[]) {
-	const container = getPreviewContainer();
-	if (!container) return;
-
-	clearPreview();
-
-	for (let index = 0; index < files.length; index += 1) {
-		const file = files[index];
-		await renderSinglePdf(file, container, index);
-	}
+	dispatchPreviewRendered(pageRefs);
 }
 
 export function initPdfPreview() {
-	window.addEventListener("pdf-files-changed", (event) => {
-		const customEvent = event as PdfFilesChangedEvent;
-		const files = customEvent.detail?.files ?? [];
-		if (files.length === 0) {
-			clearPreview();
+	window.addEventListener(PDF_EDITOR_DOCUMENT_UPDATED_EVENT, (event) => {
+		const customEvent = event as PdfEditorDocumentUpdatedEvent;
+		const pdfBytes = customEvent.detail?.pdfBytes ?? null;
+		const pageRotations = customEvent.detail?.pageRotations ?? [];
+		const container = getPreviewContainer();
+		if (!container) return;
+
+		clearPreview();
+		if (!pdfBytes) {
+			dispatchPreviewRendered([]);
 			return;
 		}
-		void renderPDFPreviews(files);
+
+		void renderPdfBytes(pdfBytes, container, pageRotations);
 	});
 }
 
