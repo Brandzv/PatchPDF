@@ -3,10 +3,12 @@ import {
 	PDF_EDITOR_ACTION_EVENT,
 	PDF_EDITOR_DOCUMENT_UPDATED_EVENT,
 	PDF_FILES_CHANGED_EVENT,
+	PDF_PAGE_ROTATION_CHANGED_EVENT,
 	PDF_PREVIEW_RENDERED_EVENT,
 	type PdfEditorActionDetail,
 	type PdfEditorDocumentUpdatedDetail,
 	type PdfFilesChangedDetail,
+	type PdfPageRotationChangedDetail,
 	type PdfPreviewPageRef,
 	type SidebarPdfAction
 } from "@components/js/pdf-editor-events";
@@ -61,6 +63,14 @@ function dispatchDocumentUpdated(pdfBytes: Uint8Array | null, pageRotations: num
 	window.dispatchEvent(
 		new CustomEvent<PdfEditorDocumentUpdatedDetail>(PDF_EDITOR_DOCUMENT_UPDATED_EVENT, {
 			detail: { pdfBytes: eventBytes, pageRotations: [...pageRotations] }
+		})
+	);
+}
+
+function dispatchPageRotationChanged(pageIndex: number, rotation: number) {
+	window.dispatchEvent(
+		new CustomEvent<PdfPageRotationChangedDetail>(PDF_PAGE_ROTATION_CHANGED_EVENT, {
+			detail: { pageIndex, rotation }
 		})
 	);
 }
@@ -153,7 +163,7 @@ async function rotatePage(pageIndex: number) {
 	if (pageIndex < 0 || pageIndex >= state.pageRotations.length) return;
 
 	state.pageRotations[pageIndex] = (state.pageRotations[pageIndex] + 90) % 360;
-	dispatchDocumentUpdated(currentBytes, state.pageRotations);
+	dispatchPageRotationChanged(pageIndex, state.pageRotations[pageIndex]);
 }
 
 async function runSidebarAction(action: SidebarPdfAction) {
