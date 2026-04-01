@@ -21,6 +21,7 @@ type PreviewState = {
 	pdf: pdfjsLib.PDFDocumentProxy | null;
 	pageRotations: number[];
 	canvases: HTMLCanvasElement[];
+	renderQueue: Promise<void>[];
 };
 
 const THUMBNAIL_SCALE = 0.31;
@@ -37,7 +38,8 @@ const ROTATE_ICON_SVG = `
 const previewState: PreviewState = {
 	pdf: null,
 	pageRotations: [],
-	canvases: []
+	canvases: [],
+	renderQueue: []
 };
 
 function getPreviewContainer() {
@@ -50,6 +52,7 @@ function clearPreview() {
 	previewState.pdf = null;
 	previewState.pageRotations = [];
 	previewState.canvases = [];
+	previewState.renderQueue = [];
 }
 
 function dispatchPreviewRendered(pages: PdfPreviewPageRef[]) {
@@ -103,6 +106,9 @@ function createPageCard(container: HTMLElement, pageIndex: number) {
 
 	const canvas = document.createElement("canvas");
 	canvas.classList.add("pdf-page-img");
+	canvas.style.width = "100%";
+	canvas.style.height = "auto";
+	canvas.style.display = "block";
 
 	card.appendChild(actions);
 	card.appendChild(canvas);
@@ -156,8 +162,7 @@ async function renderPage(
 
 	canvas.width = Math.max(1, Math.floor(viewport.width * outputScale));
 	canvas.height = Math.max(1, Math.floor(viewport.height * outputScale));
-	canvas.style.width = `${Math.max(1, Math.floor(viewport.width))}px`;
-	canvas.style.height = `${Math.max(1, Math.floor(viewport.height))}px`;
+	ctx.clearRect(0, 0, canvas.width, canvas.height);
 
 	const transform =
 		outputScale !== 1 ? [outputScale, 0, 0, outputScale, 0, 0] : undefined;
@@ -168,6 +173,20 @@ async function renderPage(
 		const error = err as Error;
 		console.error("Error en render", error?.stack ?? error);
 	}
+}
+
+function queueRenderPage(
+	pdf: pdfjsLib.PDFDocumentProxy,
+	canvas: HTMLCanvasElement,
+	pageIndex: number
+) {
+	const previousJob = previewState.renderQueue[pageIndex] ?? Promise.resolve();
+	const nextJob = previousJob
+		.catch(() => undefined)
+		.then(() => renderPage(pdf, canvas, pageIndex, previewState.pageRotations));
+
+	previewState.renderQueue[pageIndex] = nextJob;
+	return nextJob;
 }
 
 async function renderPdfBytes(
@@ -197,6 +216,7 @@ async function renderPdfBytes(
 	previewState.pdf = pdf;
 	previewState.pageRotations = [...pageRotations];
 	previewState.canvases = [];
+	previewState.renderQueue = [];
 
 	const pageRefs: PdfPreviewPageRef[] = [];
 	const tasks: RenderTask[] = [];
@@ -212,7 +232,7 @@ async function renderPdfBytes(
 		pageRefs.push(ref);
 
 		tasks.push(async () => {
-			await renderPage(pdf, canvas, pageIndex, previewState.pageRotations);
+			await queueRenderPage(pdf, canvas, pageIndex);
 		});
 	}
 
@@ -249,7 +269,7 @@ export function initPdfPreview() {
 		if (!canvas) return;
 
 		previewState.pageRotations[pageIndex] = rotation;
-		void renderPage(pdf, canvas, pageIndex, previewState.pageRotations);
+		void queueRenderPage(pdf, canvas, pageIndex);
 	});
 }
 
