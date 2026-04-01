@@ -3,6 +3,7 @@ export const PDF_PREVIEW_RENDERED_EVENT = "pdf-preview-rendered";
 export const PDF_EDITOR_ACTION_EVENT = "pdf-editor-action";
 export const PDF_EDITOR_DOCUMENT_UPDATED_EVENT = "pdf-editor-document-updated";
 export const PDF_PAGE_ROTATION_CHANGED_EVENT = "pdf-page-rotation-changed";
+export const PDF_PAGE_DELETED_EVENT = "pdf-page-deleted";
 
 export type SidebarPdfAction =
 	| "compress"
@@ -42,4 +43,10 @@ export type PdfEditorDocumentUpdatedDetail = {
 export type PdfPageRotationChangedDetail = {
 	pageIndex: number;
 	rotation: number;
+};
+
+export type PdfPageDeletedDetail = {
+	pageIndex: number;
+	pdfBytes: Uint8Array | null;
+	pageRotations: number[];
 };

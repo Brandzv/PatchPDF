@@ -3,10 +3,12 @@ import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import {
 	PDF_EDITOR_ACTION_EVENT,
 	PDF_EDITOR_DOCUMENT_UPDATED_EVENT,
+	PDF_PAGE_DELETED_EVENT,
 	PDF_PAGE_ROTATION_CHANGED_EVENT,
 	PDF_PREVIEW_RENDERED_EVENT,
 	type PdfEditorActionDetail,
 	type PdfEditorDocumentUpdatedDetail,
+	type PdfPageDeletedDetail,
 	type PdfPageRotationChangedDetail,
 	type PdfPreviewPageRef
 } from "@components/js/pdf-editor-events";
@@ -14,6 +16,7 @@ import {
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
 
 type PdfEditorDocumentUpdatedEvent = CustomEvent<PdfEditorDocumentUpdatedDetail>;
+type PdfPageDeletedEvent = CustomEvent<PdfPageDeletedDetail>;
 type PdfPageRotationChangedEvent = CustomEvent<PdfPageRotationChangedDetail>;
 type RenderTask = () => Promise<void>;
 
@@ -34,6 +37,14 @@ const ROTATE_ICON_SVG = `
 		/>
 	</svg>
 `;
+const DELETE_ICON_SVG = `
+	<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+		<path
+			d="M9 3h6l1 2h4v2H4V5h4l1-2zm-2 6h2v8H7V9zm4 0h2v8h-2V9zm4 0h2v8h-2V9zM6 21a2 2 0 0 1-2-2V8h16v11a2 2 0 0 1-2 2H6z"
+			fill="currentColor"
+		/>
+	</svg>
+`;
 
 const previewState: PreviewState = {
 	pdf: null,
@@ -44,6 +55,12 @@ const previewState: PreviewState = {
 
 function getPreviewContainer() {
 	return document.getElementById("pdf-preview");
+}
+
+function clonePdfBytes(pdfBytes: Uint8Array) {
+	const clone = new Uint8Array(pdfBytes.byteLength);
+	clone.set(pdfBytes);
+	return clone;
 }
 
 function clearPreview() {
@@ -80,6 +97,8 @@ function createPageCard(container: HTMLElement, pageIndex: number) {
 	const rotateButton = document.createElement("button");
 	rotateButton.type = "button";
 	rotateButton.className = "pdf-page-action";
+	rotateButton.dataset.pageAction = "rotate-page";
+	rotateButton.dataset.pageIndex = String(pageIndex);
 	rotateButton.innerHTML = ROTATE_ICON_SVG;
 	rotateButton.setAttribute("aria-label", "Rotar pagina");
 	rotateButton.title = "Rotar pagina";
@@ -90,19 +109,37 @@ function createPageCard(container: HTMLElement, pageIndex: number) {
 	rotateButton.style.height = "28px";
 	rotateButton.style.padding = "0";
 	rotateButton.style.cursor = "pointer";
-	rotateButton.addEventListener("click", () => {
-		const detail: PdfEditorActionDetail = { action: "rotate-page", pageIndex };
-		window.dispatchEvent(new CustomEvent(PDF_EDITOR_ACTION_EVENT, { detail }));
-	});
-
+	const deleteButton = document.createElement("button");
+	deleteButton.type = "button";
+	deleteButton.className = "pdf-page-action";
+	deleteButton.dataset.pageAction = "delete-page";
+	deleteButton.dataset.pageIndex = String(pageIndex);
+	deleteButton.innerHTML = DELETE_ICON_SVG;
+	deleteButton.setAttribute("aria-label", "Eliminar pagina");
+	deleteButton.title = "Eliminar pagina";
+	deleteButton.style.display = "inline-flex";
+	deleteButton.style.alignItems = "center";
+	deleteButton.style.justifyContent = "center";
+	deleteButton.style.width = "28px";
+	deleteButton.style.height = "28px";
+	deleteButton.style.padding = "0";
+	deleteButton.style.cursor = "pointer";
 	const pageLabel = document.createElement("span");
+	pageLabel.className = "pdf-page-label";
 	pageLabel.textContent = `Pagina ${pageIndex + 1}`;
 	pageLabel.style.fontSize = "12px";
 	pageLabel.style.fontWeight = "700";
 	pageLabel.style.color = "var(--color-text)";
 
+	const actionButtons = document.createElement("div");
+	actionButtons.style.display = "flex";
+	actionButtons.style.alignItems = "center";
+	actionButtons.style.gap = "4px";
+
 	actions.appendChild(pageLabel);
-	actions.appendChild(rotateButton);
+	actionButtons.appendChild(rotateButton);
+	actionButtons.appendChild(deleteButton);
+	actions.appendChild(actionButtons);
 
 	const canvas = document.createElement("canvas");
 	canvas.classList.add("pdf-page-img");
@@ -116,6 +153,33 @@ function createPageCard(container: HTMLElement, pageIndex: number) {
 	previewState.canvases[pageIndex] = canvas;
 
 	return canvas;
+}
+
+function updateCardIndexes(container: HTMLElement) {
+	const cards = Array.from(container.querySelectorAll<HTMLElement>(".pdf-page-card"));
+	cards.forEach((card, index) => {
+		card.dataset.pageIndex = String(index);
+
+		const label = card.querySelector<HTMLElement>(".pdf-page-label");
+		if (label) {
+			label.textContent = `Pagina ${index + 1}`;
+		}
+
+		const buttons = card.querySelectorAll<HTMLElement>("[data-page-action]");
+		buttons.forEach((button) => {
+			button.dataset.pageIndex = String(index);
+		});
+	});
+}
+
+async function loadPreviewPdf(pdfBytes: Uint8Array) {
+	return pdfjsLib
+		.getDocument({
+			data: clonePdfBytes(pdfBytes),
+			disableFontFace: true,
+			useSystemFonts: false
+		})
+		.promise;
 }
 
 async function runRenderPool(tasks: RenderTask[], concurrency: number) {
@@ -195,17 +259,9 @@ async function renderPdfBytes(
 	pageRotations: number[]
 ) {
 	let pdf: pdfjsLib.PDFDocumentProxy;
-	const renderBytes = new Uint8Array(pdfBytes.byteLength);
-	renderBytes.set(pdfBytes);
 
 	try {
-		pdf = await pdfjsLib
-			.getDocument({
-				data: renderBytes,
-				disableFontFace: true,
-				useSystemFonts: false
-			})
-			.promise;
+		pdf = await loadPreviewPdf(pdfBytes);
 	} catch (err) {
 		const error = err as Error;
 		console.error("Error en getDocument", error?.stack ?? error);
@@ -241,11 +297,28 @@ async function renderPdfBytes(
 }
 
 export function initPdfPreview() {
+	const container = getPreviewContainer();
+
+	container?.addEventListener("click", (event) => {
+		const target = event.target as HTMLElement;
+		const button = target.closest<HTMLElement>("[data-page-action]");
+		if (!button) return;
+
+		const pageAction = button.dataset.pageAction;
+		const pageIndex = Number(button.dataset.pageIndex);
+		if (!pageAction || Number.isNaN(pageIndex)) return;
+
+		const detail: PdfEditorActionDetail = {
+			action: pageAction as PdfEditorActionDetail["action"],
+			pageIndex
+		};
+		window.dispatchEvent(new CustomEvent(PDF_EDITOR_ACTION_EVENT, { detail }));
+	});
+
 	window.addEventListener(PDF_EDITOR_DOCUMENT_UPDATED_EVENT, (event) => {
 		const customEvent = event as PdfEditorDocumentUpdatedEvent;
 		const pdfBytes = customEvent.detail?.pdfBytes ?? null;
 		const pageRotations = customEvent.detail?.pageRotations ?? [];
-		const container = getPreviewContainer();
 		if (!container) return;
 
 		clearPreview();
@@ -255,6 +328,45 @@ export function initPdfPreview() {
 		}
 
 		void renderPdfBytes(pdfBytes, container, pageRotations);
+	});
+
+	window.addEventListener(PDF_PAGE_DELETED_EVENT, (event) => {
+		const customEvent = event as PdfPageDeletedEvent;
+		const pageIndex = customEvent.detail?.pageIndex;
+		const pdfBytes = customEvent.detail?.pdfBytes ?? null;
+		const pageRotations = customEvent.detail?.pageRotations ?? [];
+		if (!container) return;
+		if (typeof pageIndex !== "number") return;
+
+		const cards = container.querySelectorAll<HTMLElement>(".pdf-page-card");
+		const card = cards[pageIndex];
+		card?.remove();
+
+		previewState.canvases.splice(pageIndex, 1);
+		previewState.renderQueue.splice(pageIndex, 1);
+		previewState.pageRotations = [...pageRotations];
+		updateCardIndexes(container);
+		dispatchPreviewRendered(
+			previewState.canvases.map((_, index) => ({
+				fileIndex: 0,
+				pageNumber: index + 1,
+				renderIndex: index
+			}))
+		);
+
+		if (!pdfBytes) {
+			previewState.pdf = null;
+			return;
+		}
+
+		void loadPreviewPdf(pdfBytes)
+			.then((pdf) => {
+				previewState.pdf = pdf;
+			})
+			.catch((err) => {
+				const error = err as Error;
+				console.error("Error actualizando el preview tras eliminar pagina", error?.stack ?? error);
+			});
 	});
 
 	window.addEventListener(PDF_PAGE_ROTATION_CHANGED_EVENT, (event) => {

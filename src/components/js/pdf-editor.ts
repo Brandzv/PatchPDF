@@ -3,11 +3,13 @@ import {
 	PDF_EDITOR_ACTION_EVENT,
 	PDF_EDITOR_DOCUMENT_UPDATED_EVENT,
 	PDF_FILES_CHANGED_EVENT,
+	PDF_PAGE_DELETED_EVENT,
 	PDF_PAGE_ROTATION_CHANGED_EVENT,
 	PDF_PREVIEW_RENDERED_EVENT,
 	type PdfEditorActionDetail,
 	type PdfEditorDocumentUpdatedDetail,
 	type PdfFilesChangedDetail,
+	type PdfPageDeletedDetail,
 	type PdfPageRotationChangedDetail,
 	type PdfPreviewPageRef,
 	type SidebarPdfAction
@@ -71,6 +73,26 @@ function dispatchPageRotationChanged(pageIndex: number, rotation: number) {
 	window.dispatchEvent(
 		new CustomEvent<PdfPageRotationChangedDetail>(PDF_PAGE_ROTATION_CHANGED_EVENT, {
 			detail: { pageIndex, rotation }
+		})
+	);
+}
+
+function dispatchPageDeleted(
+	pageIndex: number,
+	pdfBytes: Uint8Array | null,
+	pageRotations: number[]
+) {
+	const eventBytes = pdfBytes
+		? (() => {
+				const clone = new Uint8Array(pdfBytes.byteLength);
+				clone.set(pdfBytes);
+				return clone;
+			})()
+		: null;
+
+	window.dispatchEvent(
+		new CustomEvent<PdfPageDeletedDetail>(PDF_PAGE_DELETED_EVENT, {
+			detail: { pageIndex, pdfBytes: eventBytes, pageRotations: [...pageRotations] }
 		})
 	);
 }
@@ -166,6 +188,33 @@ async function rotatePage(pageIndex: number) {
 	dispatchPageRotationChanged(pageIndex, state.pageRotations[pageIndex]);
 }
 
+async function deletePage(pageIndex: number) {
+	const currentBytes = state.workingPdfBytes;
+	if (!currentBytes) {
+		notifyMissingFiles();
+		return;
+	}
+
+	await runExclusive(async () => {
+		const pdfDoc = await PDFDocument.load(currentBytes, { ignoreEncryption: false });
+		const pageCount = pdfDoc.getPageCount();
+		if (pageIndex < 0 || pageIndex >= pageCount) return;
+
+		pdfDoc.removePage(pageIndex);
+		state.pageRotations.splice(pageIndex, 1);
+
+		if (pdfDoc.getPageCount() === 0) {
+			setWorkingPdf(null);
+			dispatchDocumentUpdated(null, state.pageRotations);
+			return;
+		}
+
+		const updatedBytes = await pdfDoc.save();
+		setWorkingPdf(updatedBytes);
+		dispatchPageDeleted(pageIndex, updatedBytes, state.pageRotations);
+	});
+}
+
 async function runSidebarAction(action: SidebarPdfAction) {
 	const currentBytes = state.workingPdfBytes;
 	if (!currentBytes) {
@@ -216,6 +265,11 @@ export function initPdfEditor() {
 
 		if (action === "rotate-page" && typeof pageIndex === "number") {
 			void rotatePage(pageIndex);
+			return;
+		}
+
+		if (action === "delete-page" && typeof pageIndex === "number") {
+			void deletePage(pageIndex);
 			return;
 		}
 
