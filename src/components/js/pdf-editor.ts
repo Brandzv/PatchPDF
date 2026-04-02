@@ -4,12 +4,14 @@ import {
 	PDF_EDITOR_DOCUMENT_UPDATED_EVENT,
 	PDF_FILES_CHANGED_EVENT,
 	PDF_PAGE_DELETED_EVENT,
+	PDF_PAGES_REORDERED_EVENT,
 	PDF_PAGE_ROTATION_CHANGED_EVENT,
 	PDF_PREVIEW_RENDERED_EVENT,
 	type PdfEditorActionDetail,
 	type PdfEditorDocumentUpdatedDetail,
 	type PdfFilesChangedDetail,
 	type PdfPageDeletedDetail,
+	type PdfPagesReorderedDetail,
 	type PdfPageRotationChangedDetail,
 	type PdfPreviewPageRef,
 	type SidebarPdfAction
@@ -93,6 +95,32 @@ function dispatchPageDeleted(
 	window.dispatchEvent(
 		new CustomEvent<PdfPageDeletedDetail>(PDF_PAGE_DELETED_EVENT, {
 			detail: { pageIndex, pdfBytes: eventBytes, pageRotations: [...pageRotations] }
+		})
+	);
+}
+
+function dispatchPagesReordered(
+	fromIndex: number,
+	toIndex: number,
+	pdfBytes: Uint8Array | null,
+	pageRotations: number[]
+) {
+	const eventBytes = pdfBytes
+		? (() => {
+				const clone = new Uint8Array(pdfBytes.byteLength);
+				clone.set(pdfBytes);
+				return clone;
+			})()
+		: null;
+
+	window.dispatchEvent(
+		new CustomEvent<PdfPagesReorderedDetail>(PDF_PAGES_REORDERED_EVENT, {
+			detail: {
+				fromIndex,
+				toIndex,
+				pdfBytes: eventBytes,
+				pageRotations: [...pageRotations]
+			}
 		})
 	);
 }
@@ -215,6 +243,38 @@ async function deletePage(pageIndex: number) {
 	});
 }
 
+async function reorderPages(fromIndex: number, toIndex: number) {
+	const currentBytes = state.workingPdfBytes;
+	if (!currentBytes) {
+		notifyMissingFiles();
+		return;
+	}
+
+	await runExclusive(async () => {
+		const sourceDoc = await PDFDocument.load(currentBytes, { ignoreEncryption: false });
+		const pageCount = sourceDoc.getPageCount();
+		if (fromIndex < 0 || toIndex < 0 || fromIndex >= pageCount || toIndex >= pageCount) {
+			return;
+		}
+		if (fromIndex === toIndex) return;
+
+		const order = sourceDoc.getPageIndices();
+		const [movedIndex] = order.splice(fromIndex, 1);
+		order.splice(toIndex, 0, movedIndex);
+
+		const reorderedDoc = await PDFDocument.create();
+		const reorderedPages = await reorderedDoc.copyPages(sourceDoc, order);
+		reorderedPages.forEach((page) => reorderedDoc.addPage(page));
+
+		const [movedRotation] = state.pageRotations.splice(fromIndex, 1);
+		state.pageRotations.splice(toIndex, 0, movedRotation);
+
+		const updatedBytes = await reorderedDoc.save();
+		setWorkingPdf(updatedBytes);
+		dispatchPagesReordered(fromIndex, toIndex, updatedBytes, state.pageRotations);
+	});
+}
+
 async function runSidebarAction(action: SidebarPdfAction) {
 	const currentBytes = state.workingPdfBytes;
 	if (!currentBytes) {
@@ -270,6 +330,15 @@ export function initPdfEditor() {
 
 		if (action === "delete-page" && typeof pageIndex === "number") {
 			void deletePage(pageIndex);
+			return;
+		}
+
+		if (
+			action === "reorder-pages" &&
+			typeof pageIndex === "number" &&
+			typeof customEvent.detail?.toIndex === "number"
+		) {
+			void reorderPages(pageIndex, customEvent.detail.toIndex);
 			return;
 		}
 

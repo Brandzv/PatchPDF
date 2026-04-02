@@ -4,11 +4,13 @@ import {
 	PDF_EDITOR_ACTION_EVENT,
 	PDF_EDITOR_DOCUMENT_UPDATED_EVENT,
 	PDF_PAGE_DELETED_EVENT,
+	PDF_PAGES_REORDERED_EVENT,
 	PDF_PAGE_ROTATION_CHANGED_EVENT,
 	PDF_PREVIEW_RENDERED_EVENT,
 	type PdfEditorActionDetail,
 	type PdfEditorDocumentUpdatedDetail,
 	type PdfPageDeletedDetail,
+	type PdfPagesReorderedDetail,
 	type PdfPageRotationChangedDetail,
 	type PdfPreviewPageRef
 } from "@components/js/pdf-editor-events";
@@ -17,6 +19,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
 
 type PdfEditorDocumentUpdatedEvent = CustomEvent<PdfEditorDocumentUpdatedDetail>;
 type PdfPageDeletedEvent = CustomEvent<PdfPageDeletedDetail>;
+type PdfPagesReorderedEvent = CustomEvent<PdfPagesReorderedDetail>;
 type PdfPageRotationChangedEvent = CustomEvent<PdfPageRotationChangedDetail>;
 type RenderTask = () => Promise<void>;
 
@@ -52,6 +55,7 @@ const previewState: PreviewState = {
 	canvases: [],
 	renderQueue: []
 };
+let draggedPageIndex: number | null = null;
 
 function getPreviewContainer() {
 	return document.getElementById("pdf-preview");
@@ -84,6 +88,7 @@ function createPageCard(container: HTMLElement, pageIndex: number) {
 	const card = document.createElement("article");
 	card.className = "pdf-page-card";
 	card.dataset.pageIndex = String(pageIndex);
+	card.draggable = true;
 	card.style.display = "flex";
 	card.style.flexDirection = "column";
 	card.style.gap = "6px";
@@ -170,6 +175,13 @@ function updateCardIndexes(container: HTMLElement) {
 			button.dataset.pageIndex = String(index);
 		});
 	});
+}
+
+function moveArrayItem<T>(items: T[], fromIndex: number, toIndex: number) {
+	const nextItems = [...items];
+	const [movedItem] = nextItems.splice(fromIndex, 1);
+	nextItems.splice(toIndex, 0, movedItem);
+	return nextItems;
 }
 
 async function loadPreviewPdf(pdfBytes: Uint8Array) {
@@ -315,6 +327,58 @@ export function initPdfPreview() {
 		window.dispatchEvent(new CustomEvent(PDF_EDITOR_ACTION_EVENT, { detail }));
 	});
 
+	container?.addEventListener("dragstart", (event) => {
+		const target = event.target as HTMLElement;
+		const card = target.closest<HTMLElement>(".pdf-page-card");
+		if (!card) return;
+
+		draggedPageIndex = Number(card.dataset.pageIndex);
+		card.classList.add("is-dragging");
+		event.dataTransfer?.setData("text/plain", String(draggedPageIndex));
+		event.dataTransfer?.setDragImage(card, 20, 20);
+	});
+
+	container?.addEventListener("dragover", (event) => {
+		const target = event.target as HTMLElement;
+		const card = target.closest<HTMLElement>(".pdf-page-card");
+		if (!card) return;
+
+		event.preventDefault();
+		card.classList.add("is-drag-over");
+	});
+
+	container?.addEventListener("dragleave", (event) => {
+		const target = event.target as HTMLElement;
+		const card = target.closest<HTMLElement>(".pdf-page-card");
+		card?.classList.remove("is-drag-over");
+	});
+
+	container?.addEventListener("dragend", () => {
+		draggedPageIndex = null;
+		container
+			?.querySelectorAll<HTMLElement>(".pdf-page-card")
+			.forEach((card) => card.classList.remove("is-dragging", "is-drag-over"));
+	});
+
+	container?.addEventListener("drop", (event) => {
+		const target = event.target as HTMLElement;
+		const card = target.closest<HTMLElement>(".pdf-page-card");
+		if (!card || draggedPageIndex === null) return;
+
+		event.preventDefault();
+		card.classList.remove("is-drag-over");
+
+		const toIndex = Number(card.dataset.pageIndex);
+		if (Number.isNaN(toIndex) || toIndex === draggedPageIndex) return;
+
+		const detail: PdfEditorActionDetail = {
+			action: "reorder-pages",
+			pageIndex: draggedPageIndex,
+			toIndex
+		};
+		window.dispatchEvent(new CustomEvent(PDF_EDITOR_ACTION_EVENT, { detail }));
+	});
+
 	window.addEventListener(PDF_EDITOR_DOCUMENT_UPDATED_EVENT, (event) => {
 		const customEvent = event as PdfEditorDocumentUpdatedEvent;
 		const pdfBytes = customEvent.detail?.pdfBytes ?? null;
@@ -366,6 +430,59 @@ export function initPdfPreview() {
 			.catch((err) => {
 				const error = err as Error;
 				console.error("Error actualizando el preview tras eliminar pagina", error?.stack ?? error);
+			});
+	});
+
+	window.addEventListener(PDF_PAGES_REORDERED_EVENT, (event) => {
+		const customEvent = event as PdfPagesReorderedEvent;
+		const fromIndex = customEvent.detail?.fromIndex;
+		const toIndex = customEvent.detail?.toIndex;
+		const pdfBytes = customEvent.detail?.pdfBytes ?? null;
+		const pageRotations = customEvent.detail?.pageRotations ?? [];
+		if (!container) return;
+		if (typeof fromIndex !== "number" || typeof toIndex !== "number") return;
+		if (fromIndex === toIndex) return;
+
+		const cards = Array.from(container.querySelectorAll<HTMLElement>(".pdf-page-card"));
+		const movedCard = cards[fromIndex];
+		const targetCard = cards[toIndex];
+		if (!movedCard || !targetCard) return;
+
+		if (fromIndex < toIndex) {
+			targetCard.insertAdjacentElement("afterend", movedCard);
+		} else {
+			targetCard.insertAdjacentElement("beforebegin", movedCard);
+		}
+
+		previewState.canvases = moveArrayItem(previewState.canvases, fromIndex, toIndex);
+		previewState.renderQueue = moveArrayItem(previewState.renderQueue, fromIndex, toIndex);
+		previewState.pageRotations = [...pageRotations];
+		updateCardIndexes(container);
+		dispatchPreviewRendered(
+			previewState.canvases.map((_, index) => ({
+				fileIndex: 0,
+				pageNumber: index + 1,
+				renderIndex: index
+			}))
+		);
+
+		container
+			.querySelectorAll<HTMLElement>(".pdf-page-card")
+			.forEach((card) => card.classList.remove("is-dragging", "is-drag-over"));
+		draggedPageIndex = null;
+
+		if (!pdfBytes) {
+			previewState.pdf = null;
+			return;
+		}
+
+		void loadPreviewPdf(pdfBytes)
+			.then((pdf) => {
+				previewState.pdf = pdf;
+			})
+			.catch((err) => {
+				const error = err as Error;
+				console.error("Error actualizando el preview tras reordenar paginas", error?.stack ?? error);
 			});
 	});
 

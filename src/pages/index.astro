@@ -42,6 +42,15 @@ import pdfEditor from "@components/js/pdf-editor.ts?url";
 		overflow: hidden;
 	}
 
+	:global(.pdf-page-card.is-dragging) {
+		opacity: 0.45;
+	}
+
+	:global(.pdf-page-card.is-drag-over) {
+		outline: 2px dashed var(--color-accent);
+		outline-offset: 4px;
+	}
+
 	:global(.pdf-page-actions) {
 		display: flex;
 		justify-content: flex-end;
