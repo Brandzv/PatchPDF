@@ -141,8 +141,12 @@ function downloadPdf(pdfBytes: Uint8Array, name: string) {
 	const anchor = document.createElement("a");
 	anchor.href = url;
 	anchor.download = name;
+	anchor.rel = "noopener";
+	anchor.style.display = "none";
+	document.body.appendChild(anchor);
 	anchor.click();
-	URL.revokeObjectURL(url);
+	anchor.remove();
+	window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function getOutputFileName(files: File[]) {
@@ -275,6 +279,22 @@ async function reorderPages(fromIndex: number, toIndex: number) {
 	});
 }
 
+async function buildOutputPdf(pdfBytes: Uint8Array, pageRotations: number[]) {
+	const baseDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: false });
+	const pages = baseDoc.getPages();
+
+	for (let index = 0; index < pages.length; index += 1) {
+		const extraRotation = pageRotations[index] ?? 0;
+		if (extraRotation === 0) continue;
+
+		const page = pages[index];
+		const currentAngle = page.getRotation().angle;
+		page.setRotation(degrees((currentAngle + extraRotation) % 360));
+	}
+
+	return baseDoc.save();
+}
+
 async function runSidebarAction(action: SidebarPdfAction) {
 	const currentBytes = state.workingPdfBytes;
 	if (!currentBytes) {
@@ -284,16 +304,7 @@ async function runSidebarAction(action: SidebarPdfAction) {
 
 	await runExclusive(async () => {
 		if (action === "save") {
-			const baseDoc = await PDFDocument.load(currentBytes, { ignoreEncryption: false });
-			const pages = baseDoc.getPages();
-			for (let index = 0; index < pages.length; index += 1) {
-				const extraRotation = state.pageRotations[index] ?? 0;
-				if (extraRotation === 0) continue;
-				const page = pages[index];
-				const currentAngle = page.getRotation().angle;
-				page.setRotation(degrees((currentAngle + extraRotation) % 360));
-			}
-			const outputBytes = await baseDoc.save();
+			const outputBytes = await buildOutputPdf(currentBytes, state.pageRotations);
 			const outputName = getOutputFileName(state.files);
 			downloadPdf(outputBytes, outputName);
 			return;
