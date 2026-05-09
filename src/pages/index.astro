@@ -24,6 +24,14 @@ import pdfEditor from "@components/js/pdf-editor.ts?url";
 		align-content: start;
 	}
 
+	:global(#pdf-preview.is-syncing-preview) {
+		cursor: progress;
+	}
+
+	:global(#pdf-preview.is-syncing-preview .pdf-page-card) {
+		opacity: 0.82;
+	}
+
 	:global(.pdf-page-img) {
 		width: 100%;
 		height: auto;

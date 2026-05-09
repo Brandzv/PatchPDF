@@ -28,10 +28,13 @@ type PreviewState = {
 	pageRotations: number[];
 	canvases: HTMLCanvasElement[];
 	renderQueue: Promise<void>[];
+	isSyncingDocument: boolean;
 };
 
 const THUMBNAIL_SCALE = 0.31;
 const MAX_CONCURRENT_RENDERS = 4;
+const AUTO_SCROLL_EDGE_SIZE = 140;
+const AUTO_SCROLL_MAX_STEP = 30;
 const ROTATE_ICON_SVG = `
 	<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
 		<path
@@ -53,9 +56,12 @@ const previewState: PreviewState = {
 	pdf: null,
 	pageRotations: [],
 	canvases: [],
-	renderQueue: []
+	renderQueue: [],
+	isSyncingDocument: false
 };
 let draggedPageIndex: number | null = null;
+let autoScrollFrameId: number | null = null;
+let dragPointerClientY: number | null = null;
 
 function getPreviewContainer() {
 	return document.getElementById("pdf-preview");
@@ -74,6 +80,15 @@ function clearPreview() {
 	previewState.pageRotations = [];
 	previewState.canvases = [];
 	previewState.renderQueue = [];
+	previewState.isSyncingDocument = false;
+}
+
+function setPreviewSyncState(isSyncing: boolean) {
+	const container = getPreviewContainer();
+	if (!container) return;
+
+	previewState.isSyncingDocument = isSyncing;
+	container.classList.toggle("is-syncing-preview", isSyncing);
 }
 
 function dispatchPreviewRendered(pages: PdfPreviewPageRef[]) {
@@ -184,6 +199,51 @@ function moveArrayItem<T>(items: T[], fromIndex: number, toIndex: number) {
 	return nextItems;
 }
 
+function getAutoScrollStep(clientY: number) {
+	if (clientY < AUTO_SCROLL_EDGE_SIZE) {
+		const distanceToTop = Math.max(0, clientY);
+		const intensity = (AUTO_SCROLL_EDGE_SIZE - distanceToTop) / AUTO_SCROLL_EDGE_SIZE;
+		return -Math.max(4, Math.round(AUTO_SCROLL_MAX_STEP * intensity));
+	}
+
+	const distanceToBottom = window.innerHeight - clientY;
+	if (distanceToBottom < AUTO_SCROLL_EDGE_SIZE) {
+		const intensity =
+			(AUTO_SCROLL_EDGE_SIZE - Math.max(0, distanceToBottom)) / AUTO_SCROLL_EDGE_SIZE;
+		return Math.max(4, Math.round(AUTO_SCROLL_MAX_STEP * intensity));
+	}
+
+	return 0;
+}
+
+function stopAutoScroll() {
+	if (autoScrollFrameId !== null) {
+		window.cancelAnimationFrame(autoScrollFrameId);
+		autoScrollFrameId = null;
+	}
+	dragPointerClientY = null;
+}
+
+function runAutoScroll() {
+	if (dragPointerClientY === null) {
+		autoScrollFrameId = null;
+		return;
+	}
+
+	const step = getAutoScrollStep(dragPointerClientY);
+	if (step !== 0) {
+		window.scrollBy({ top: step, left: 0, behavior: "auto" });
+	}
+
+	autoScrollFrameId = window.requestAnimationFrame(runAutoScroll);
+}
+
+function startAutoScroll(clientY: number) {
+	dragPointerClientY = clientY;
+	if (autoScrollFrameId !== null) return;
+	autoScrollFrameId = window.requestAnimationFrame(runAutoScroll);
+}
+
 async function loadPreviewPdf(pdfBytes: Uint8Array) {
 	return pdfjsLib
 		.getDocument({
@@ -285,6 +345,7 @@ async function renderPdfBytes(
 	previewState.pageRotations = [...pageRotations];
 	previewState.canvases = [];
 	previewState.renderQueue = [];
+	setPreviewSyncState(false);
 
 	const pageRefs: PdfPreviewPageRef[] = [];
 	const tasks: RenderTask[] = [];
@@ -312,6 +373,8 @@ export function initPdfPreview() {
 	const container = getPreviewContainer();
 
 	container?.addEventListener("click", (event) => {
+		if (previewState.isSyncingDocument) return;
+
 		const target = event.target as HTMLElement;
 		const button = target.closest<HTMLElement>("[data-page-action]");
 		if (!button) return;
@@ -328,6 +391,11 @@ export function initPdfPreview() {
 	});
 
 	container?.addEventListener("dragstart", (event) => {
+		if (previewState.isSyncingDocument) {
+			event.preventDefault();
+			return;
+		}
+
 		const target = event.target as HTMLElement;
 		const card = target.closest<HTMLElement>(".pdf-page-card");
 		if (!card) return;
@@ -336,7 +404,37 @@ export function initPdfPreview() {
 		card.classList.add("is-dragging");
 		event.dataTransfer?.setData("text/plain", String(draggedPageIndex));
 		event.dataTransfer?.setDragImage(card, 20, 20);
+		startAutoScroll(event.clientY);
 	});
+
+	// No funciona scroll mientras arrastra miniatura
+	container?.addEventListener(
+		"wheel",
+		(event) => {
+			if (draggedPageIndex === null) return;
+			event.preventDefault();
+			window.scrollBy({
+				top: event.deltaY,
+				left: 0,
+				behavior: "auto"
+			});
+		},
+		{ passive: false }
+	);
+
+	window.addEventListener(
+		"wheel",
+		(event) => {
+			if (draggedPageIndex === null) return;
+			event.preventDefault();
+			window.scrollBy({
+				top: event.deltaY,
+				left: 0,
+				behavior: "auto"
+			});
+		},
+		{ passive: false, capture: true }
+	);
 
 	container?.addEventListener("dragover", (event) => {
 		const target = event.target as HTMLElement;
@@ -344,6 +442,7 @@ export function initPdfPreview() {
 		if (!card) return;
 
 		event.preventDefault();
+		startAutoScroll(event.clientY);
 		card.classList.add("is-drag-over");
 	});
 
@@ -355,6 +454,7 @@ export function initPdfPreview() {
 
 	container?.addEventListener("dragend", () => {
 		draggedPageIndex = null;
+		stopAutoScroll();
 		container
 			?.querySelectorAll<HTMLElement>(".pdf-page-card")
 			.forEach((card) => card.classList.remove("is-dragging", "is-drag-over"));
@@ -376,6 +476,7 @@ export function initPdfPreview() {
 			pageIndex: draggedPageIndex,
 			toIndex
 		};
+		stopAutoScroll();
 		window.dispatchEvent(new CustomEvent(PDF_EDITOR_ACTION_EVENT, { detail }));
 	});
 
@@ -423,13 +524,16 @@ export function initPdfPreview() {
 			return;
 		}
 
+		setPreviewSyncState(true);
 		void loadPreviewPdf(pdfBytes)
 			.then((pdf) => {
 				previewState.pdf = pdf;
+				setPreviewSyncState(false);
 			})
 			.catch((err) => {
 				const error = err as Error;
 				console.error("Error actualizando el preview tras eliminar pagina", error?.stack ?? error);
+				setPreviewSyncState(false);
 			});
 	});
 
@@ -470,19 +574,23 @@ export function initPdfPreview() {
 			.querySelectorAll<HTMLElement>(".pdf-page-card")
 			.forEach((card) => card.classList.remove("is-dragging", "is-drag-over"));
 		draggedPageIndex = null;
+		stopAutoScroll();
 
 		if (!pdfBytes) {
 			previewState.pdf = null;
 			return;
 		}
 
+		setPreviewSyncState(true);
 		void loadPreviewPdf(pdfBytes)
 			.then((pdf) => {
 				previewState.pdf = pdf;
+				setPreviewSyncState(false);
 			})
 			.catch((err) => {
 				const error = err as Error;
 				console.error("Error actualizando el preview tras reordenar paginas", error?.stack ?? error);
+				setPreviewSyncState(false);
 			});
 	});
 
@@ -491,7 +599,7 @@ export function initPdfPreview() {
 		const pageIndex = customEvent.detail?.pageIndex;
 		const rotation = customEvent.detail?.rotation;
 		const pdf = previewState.pdf;
-		if (!pdf) return;
+		if (!pdf || previewState.isSyncingDocument) return;
 		if (typeof pageIndex !== "number" || typeof rotation !== "number") return;
 
 		const canvas = previewState.canvases[pageIndex];
