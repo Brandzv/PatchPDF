@@ -34,6 +34,7 @@ export type PdfEditorActionDetail = {
 	action: PdfEditorAction;
 	pageIndex?: number;
 	toIndex?: number;
+	watermarkText?: string;
 };
 
 export type PdfEditorDocumentUpdatedDetail = {

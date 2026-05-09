@@ -31,6 +31,16 @@ import ToolButton from "@components/ui/ToolButton.astro";
 		<ToolButton data-pdf-action="page-numbers">Números de páginas</ToolButton>
 		<ToolButton data-pdf-action="save">Guardar</ToolButton>
 	</li>
+	<li class="watermark-controls hidden" id="watermark-controls">
+		<label class="watermark-label" for="watermark-text">Texto de la marca</label>
+		<input
+			class="watermark-input"
+			id="watermark-text"
+			type="text"
+			placeholder="Ej. CONFIDENCIAL"
+			maxlength="60"
+		/>
+	</li>
 </ul>
 
 <style>
@@ -65,6 +75,31 @@ import ToolButton from "@components/ui/ToolButton.astro";
 		gap: 0.7rem;
 		margin: auto;
 	}
+
+	.watermark-controls {
+		display: flex;
+		flex-direction: column;
+		gap: 0.35rem;
+		margin-top: 0.9rem;
+	}
+
+	.watermark-controls.hidden {
+		display: none;
+	}
+
+	.watermark-label {
+		color: var(--color-text);
+		font-size: 13px;
+		font-weight: bold;
+	}
+
+	.watermark-input {
+		background: var(--color-secondary);
+		color: var(--color-text);
+		border: 1px solid var(--color-primary);
+		padding: 0.55rem 0.7rem;
+		font-size: 14px;
+	}
 </style>
 
 <script>
@@ -79,11 +114,30 @@ import ToolButton from "@components/ui/ToolButton.astro";
 
 		const action = button.dataset.pdfAction;
 		if (!action) return;
+		const watermarkControls = document.getElementById("watermark-controls");
+		const watermarkInput = document.getElementById(
+			"watermark-text"
+		) as HTMLInputElement | null;
+
+		if (action === "watermark" && watermarkControls?.classList.contains("hidden")) {
+			watermarkControls.classList.remove("hidden");
+			button.textContent = "Confirmar";
+			watermarkInput?.focus();
+			return;
+		}
 
 		window.dispatchEvent(
 			new CustomEvent(PDF_EDITOR_ACTION_EVENT, {
-				detail: { action }
+				detail: {
+					action,
+					watermarkText: watermarkInput?.value?.trim() ?? ""
+				}
 			})
 		);
+
+		if (action === "watermark") {
+			watermarkControls?.classList.add("hidden");
+			button.textContent = "Marca de agua";
+		}
 	});
 </script>
