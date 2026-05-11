@@ -332,6 +332,34 @@ async function applyWatermark(pdfBytes: Uint8Array, watermarkText: string) {
 	return pdfDoc.save();
 }
 
+async function applyPageNumbers(pdfBytes: Uint8Array) {
+	const pdfDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: false });
+	const font = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+	const pages = pdfDoc.getPages();
+	const totalPages = pages.length;
+
+	for (let index = 0; index < totalPages; index += 1) {
+		const page = pages[index];
+		const { width, height } = page.getSize();
+		const label = `${index + 1} / ${totalPages}`;
+		const fontSize = Math.max(11, Math.min(width, height) * 0.022);
+		const textWidth = font.widthOfTextAtSize(label, fontSize);
+		const x = width / 2 - textWidth / 2;
+		const y = Math.max(16, fontSize * 0.7);
+
+		page.drawText(label, {
+			x,
+			y,
+			size: fontSize,
+			font,
+			color: rgb(0.15, 0.15, 0.15),
+			opacity: 0.92
+		});
+	}
+
+	return pdfDoc.save();
+}
+
 async function canvasToJpegBytes(canvas: HTMLCanvasElement, quality: number) {
 	const blob = await new Promise<Blob | null>((resolve) => {
 		canvas.toBlob((result) => resolve(result), "image/jpeg", quality);
@@ -407,6 +435,18 @@ async function runSidebarAction(action: SidebarPdfAction) {
 				() => 0
 			);
 			dispatchDocumentUpdated(compressedBytes, state.pageRotations);
+			return;
+		}
+
+		if (action === "page-numbers") {
+			const normalizedBytes = await buildOutputPdf(currentBytes, state.pageRotations);
+			const numberedBytes = await applyPageNumbers(normalizedBytes);
+			setWorkingPdf(numberedBytes);
+			state.pageRotations = Array.from(
+				{ length: state.pageRotations.length },
+				() => 0
+			);
+			dispatchDocumentUpdated(numberedBytes, state.pageRotations);
 			return;
 		}
 
