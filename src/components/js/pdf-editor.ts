@@ -3,6 +3,7 @@ import * as pdfjsLib from "pdfjs-dist";
 import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import {
 	PDF_EDITOR_ACTION_EVENT,
+	PDF_EDITOR_BUSY_EVENT,
 	PDF_EDITOR_DOCUMENT_UPDATED_EVENT,
 	PDF_FILES_CHANGED_EVENT,
 	PDF_PAGE_DELETED_EVENT,
@@ -10,6 +11,7 @@ import {
 	PDF_PAGE_ROTATION_CHANGED_EVENT,
 	PDF_PREVIEW_RENDERED_EVENT,
 	type PdfEditorActionDetail,
+	type PdfEditorBusyDetail,
 	type PdfEditorDocumentUpdatedDetail,
 	type PdfFilesChangedDetail,
 	type PdfPageDeletedDetail,
@@ -25,10 +27,10 @@ type PdfFilesChangedEvent = CustomEvent<PdfFilesChangedDetail>;
 type PdfEditorActionEvent = CustomEvent<PdfEditorActionDetail>;
 type PdfPreviewRenderedEvent = CustomEvent<{ pages: PdfPreviewPageRef[] }>;
 
-// Balanced profile: still reduces size, but avoids the heavy pixelation
-// caused by the previous aggressive raster compression settings.
-const COMPRESSION_RENDER_SCALE = 1.45;
-const COMPRESSION_IMAGE_QUALITY = 0.82;
+// Balanced profile tuned to keep decent visual quality while reducing
+// processing time on larger PDFs.
+const COMPRESSION_RENDER_SCALE = 1.5;
+const COMPRESSION_IMAGE_QUALITY = 0.87;
 
 type EditorState = {
 	files: File[];
@@ -76,6 +78,14 @@ function dispatchDocumentUpdated(pdfBytes: Uint8Array | null, pageRotations: num
 	window.dispatchEvent(
 		new CustomEvent<PdfEditorDocumentUpdatedDetail>(PDF_EDITOR_DOCUMENT_UPDATED_EVENT, {
 			detail: { pdfBytes: eventBytes, pageRotations: [...pageRotations] }
+		})
+	);
+}
+
+function dispatchBusyState(isBusy: boolean, label = "") {
+	window.dispatchEvent(
+		new CustomEvent<PdfEditorBusyDetail>(PDF_EDITOR_BUSY_EVENT, {
+			detail: { isBusy, label }
 		})
 	);
 }
@@ -185,13 +195,18 @@ async function buildWorkingDocument(files: File[]) {
 	return merged.save();
 }
 
-async function runExclusive(task: () => Promise<void>) {
+async function runExclusive(
+	task: () => Promise<void>,
+	label = "Estamos procesando tu PDF..."
+) {
 	if (state.isBusy) return;
 	state.isBusy = true;
+	dispatchBusyState(true, label);
 	try {
 		await task();
 	} finally {
 		state.isBusy = false;
+		dispatchBusyState(false);
 	}
 }
 
@@ -218,7 +233,7 @@ async function initializeWorkingDocument(files: File[]) {
 			state.pageRotations = [];
 			dispatchDocumentUpdated(null, state.pageRotations);
 		}
-	});
+	}, "Estamos cargando tu PDF...");
 }
 
 async function rotatePage(pageIndex: number) {
@@ -257,7 +272,7 @@ async function deletePage(pageIndex: number) {
 		const updatedBytes = await pdfDoc.save();
 		setWorkingPdf(updatedBytes);
 		dispatchPageDeleted(pageIndex, updatedBytes, state.pageRotations);
-	});
+	}, "Estamos eliminando la pagina...");
 }
 
 async function reorderPages(fromIndex: number, toIndex: number) {
@@ -289,7 +304,7 @@ async function reorderPages(fromIndex: number, toIndex: number) {
 		const updatedBytes = await reorderedDoc.save();
 		setWorkingPdf(updatedBytes);
 		dispatchPagesReordered(fromIndex, toIndex, updatedBytes, state.pageRotations);
-	});
+	}, "Estamos reordenando las paginas...");
 }
 
 async function buildOutputPdf(pdfBytes: Uint8Array, pageRotations: number[]) {
@@ -458,7 +473,11 @@ async function runSidebarAction(action: SidebarPdfAction) {
 		}
 
 		notifyPendingAction(action);
-	});
+	}, {
+		compress: "Estamos comprimiendo tu PDF. Esto puede tardar un poco...",
+		"page-numbers": "Estamos agregando los numeros de pagina...",
+		save: "Estamos preparando tu descarga..."
+	}[action] ?? "Estamos procesando tu PDF...");
 }
 
 export function initPdfEditor() {
@@ -523,7 +542,7 @@ export function initPdfEditor() {
 					() => 0
 				);
 				dispatchDocumentUpdated(watermarkedBytes, state.pageRotations);
-			});
+			}, "Estamos aplicando la marca de agua...");
 			return;
 		}
 		if (action === "page-numbers") void runSidebarAction("page-numbers");

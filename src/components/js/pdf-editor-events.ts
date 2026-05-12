@@ -5,6 +5,7 @@ export const PDF_EDITOR_DOCUMENT_UPDATED_EVENT = "pdf-editor-document-updated";
 export const PDF_PAGE_ROTATION_CHANGED_EVENT = "pdf-page-rotation-changed";
 export const PDF_PAGE_DELETED_EVENT = "pdf-page-deleted";
 export const PDF_PAGES_REORDERED_EVENT = "pdf-pages-reordered";
+export const PDF_EDITOR_BUSY_EVENT = "pdf-editor-busy";
 
 export type SidebarPdfAction =
 	| "compress"
@@ -58,4 +59,9 @@ export type PdfPagesReorderedDetail = {
 	toIndex: number;
 	pdfBytes: Uint8Array | null;
 	pageRotations: number[];
+};
+
+export type PdfEditorBusyDetail = {
+	isBusy: boolean;
+	label?: string;
 };
