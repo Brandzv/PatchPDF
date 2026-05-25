@@ -2,7 +2,10 @@
 const { class: className, ...props } = Astro.props;
 ---
 
-<button class={`tool-button ${className ?? ""}`.trim()} {...props}>
+<button
+	class={`tool-button shadow-brutal ${className ?? ""}`.trim()}
+	{...props}
+>
 	<slot />
 </button>
 
@@ -12,7 +15,6 @@ const { class: className, ...props } = Astro.props;
 		color: var(--color-primary);
 		padding: 5px 0;
 		border: 2px solid var(--color-primary);
-		box-shadow: 3px 3px 0px 0px var(--color-primary);
 		transition: box-shadow 0.3s ease-in-out;
 		width: 100%;
 		font-size: 14px;

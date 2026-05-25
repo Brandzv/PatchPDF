@@ -3,7 +3,7 @@ import UploadIcon from "@components/icons/UploadIcon.astro";
 import DeleteIcon from "@components/icons/DeleteIcon.astro";
 ---
 
-<label for="file" class="labelFile" id="drop-zone">
+<label for="file" class="labelFile shadow-brutal" id="drop-zone">
 	<span>
 		<UploadIcon />
 	</span>
@@ -180,7 +180,7 @@ import DeleteIcon from "@components/icons/DeleteIcon.astro";
 
 		function emitFilesChanged() {
 			const event = new CustomEvent(PDF_FILES_CHANGED_EVENT, {
-				detail: { files: [...uploadedFiles] }
+				detail: { files: [...uploadedFiles] },
 			});
 			window.dispatchEvent(event);
 		}
