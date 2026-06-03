@@ -1,20 +1,20 @@
 ﻿---
 import DragAndDropFile from "@components/ui/DragAndDropFile.astro";
 import ToolButton from "@components/ui/ToolButton.astro";
+import CompressIcon from "@components/icons/CompressIcon.astro";
+import WatermarkIcon from "@components/icons/WatermarkIcon.astro";
+import PageNumbersIcon from "@components/icons/PageNumbersIcon.astro";
+import SaveIcon from "@components/icons/SaveIcon.astro";
 ---
 
 <ul class="sidebar-tools">
 	<!-- ------------------------------ -->
-	<h4>
-		<span>Archivos PDF</span>
-		<div class="menu-separator"></div>
-	</h4>
-	<li>
+	<li class="mt-4">
 		<DragAndDropFile />
 	</li>
 	<!-- ------------------------------ -->
 	<h4>
-		<span>Documentos</span>
+		<span>Archivos subidos</span>
 		<div class="menu-separator"></div>
 	</h4>
 	<li>
@@ -22,17 +22,55 @@ import ToolButton from "@components/ui/ToolButton.astro";
 	</li>
 	<!-- ------------------------------ -->
 	<h4>
-		<span>Edición</span>
+		<span>Herramientas</span>
 		<div class="menu-separator"></div>
 	</h4>
 	<li class="edit-list">
-		<ToolButton data-pdf-action="compress">Comprimir PDFs</ToolButton>
-		<ToolButton data-pdf-action="watermark">Marca de agua</ToolButton>
-		<ToolButton data-pdf-action="page-numbers">Números de páginas</ToolButton>
-		<ToolButton data-pdf-action="save">Guardar</ToolButton>
+		<ToolButton data-pdf-action="compress">
+			<span class="align-center"> <CompressIcon /> Comprimir</span>
+		</ToolButton>
+		<ToolButton data-pdf-action="watermark"
+			><span class="align-center">
+				<WatermarkIcon /> Marca de agua</span
+			></ToolButton
+		>
+		<ToolButton data-pdf-action="page-numbers"
+			><span class="align-center">
+				<PageNumbersIcon /> Numerar páginas</span
+			></ToolButton
+		>
+		<ToolButton data-pdf-action="save"
+			><span class="align-center">
+				<SaveIcon /> Descargar</span
+			></ToolButton
+		>
 	</li>
-	<li class="watermark-controls hidden" id="watermark-controls">
-		<label class="watermark-label" for="watermark-text">Texto de la marca</label>
+</ul>
+
+<div class="watermark-overlay hidden" id="watermark-overlay">
+	<div
+		class="watermark-dialog"
+		id="watermark-dialog"
+		role="dialog"
+		aria-modal="true"
+	>
+		<button
+			class="watermark-close"
+			id="watermark-close"
+			type="button"
+			aria-label="Cerrar modal de marca de agua"
+		>
+			×
+		</button>
+		<p class="watermark-eyebrow">PatchPDF</p>
+		<h3 class="watermark-title">Agregar marca de agua</h3>
+		<p class="watermark-description">
+			Escribe el texto que quieres aplicar a todas las páginas del
+			documento.
+		</p>
+		<label class="watermark-label" for="watermark-text"
+			>Texto de la marca</label
+		>
 		<input
 			class="watermark-input"
 			id="watermark-text"
@@ -40,8 +78,11 @@ import ToolButton from "@components/ui/ToolButton.astro";
 			placeholder="Ej. CONFIDENCIAL"
 			maxlength="60"
 		/>
-	</li>
-</ul>
+		<button class="watermark-confirm" id="watermark-confirm" type="button">
+			Confirmar
+		</button>
+	</div>
+</div>
 
 <style>
 	.sidebar-tools {
@@ -56,12 +97,15 @@ import ToolButton from "@components/ui/ToolButton.astro";
 		text-transform: uppercase;
 	}
 
+	.mt-4 {
+		margin-top: 1rem;
+	}
+
 	.menu-separator {
 		height: 1px;
 		background-color: var(--color-primary);
 		margin-top: 5px;
 	}
-
 	.file-list {
 		list-style: none;
 		padding: 0;
@@ -71,20 +115,107 @@ import ToolButton from "@components/ui/ToolButton.astro";
 
 	.edit-list {
 		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 0.7rem;
+		gap: 0.5rem;
 		margin: auto;
 	}
 
-	.watermark-controls {
+	.align-center {
 		display: flex;
-		flex-direction: column;
-		gap: 0.35rem;
-		margin-top: 0.9rem;
+		align-items: center;
+		gap: 8px;
+		margin: 0 1rem;
 	}
 
-	.watermark-controls.hidden {
+	.watermark-overlay {
+		position: fixed;
+		inset: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: 20px;
+		background:
+			radial-gradient(
+				circle at top,
+				color-mix(in srgb, var(--color-accent) 14%, transparent),
+				transparent 42%
+			),
+			color-mix(in srgb, var(--color-secondary) 76%, transparent);
+		backdrop-filter: blur(10px);
+		z-index: 2000;
+	}
+
+	.watermark-overlay.hidden {
 		display: none;
+	}
+
+	.watermark-dialog {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+		width: min(100%, 420px);
+		padding: 1.35rem 1.2rem 1.15rem;
+		background: linear-gradient(
+			180deg,
+			color-mix(in srgb, var(--color-secondary) 96%, transparent),
+			color-mix(in srgb, var(--color-secondary) 88%, transparent)
+		);
+		border: 1px solid
+			color-mix(in srgb, var(--color-primary) 18%, transparent);
+		box-shadow:
+			0 20px 40px rgba(0, 0, 0, 0.08),
+			0 2px 0 color-mix(in srgb, var(--color-primary) 16%, transparent);
+	}
+
+	.watermark-close {
+		position: absolute;
+		top: 10px;
+		right: 10px;
+		width: 34px;
+		height: 34px;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		background: transparent;
+		border: 1px solid
+			color-mix(in srgb, var(--color-primary) 18%, transparent);
+		color: var(--color-text);
+		font-size: 22px;
+		line-height: 1;
+		transition:
+			background-color 0.18s ease,
+			color 0.18s ease,
+			border-color 0.18s ease;
+		cursor: pointer;
+	}
+
+	.watermark-close:hover {
+		background: var(--color-primary);
+		color: var(--color-secondary);
+		border-color: var(--color-primary);
+	}
+
+	.watermark-eyebrow {
+		margin: 0;
+		color: color-mix(in srgb, var(--color-text) 62%, transparent);
+		font-size: 11px;
+		font-weight: 800;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+	}
+
+	.watermark-title {
+		margin: 0;
+		color: var(--color-text);
+		font-size: 24px;
+		line-height: 1.1;
+	}
+
+	.watermark-description {
+		margin: 0 0 0.15rem;
+		color: color-mix(in srgb, var(--color-text) 78%, transparent);
+		font-size: 14px;
+		line-height: 1.5;
 	}
 
 	.watermark-label {
@@ -94,11 +225,34 @@ import ToolButton from "@components/ui/ToolButton.astro";
 	}
 
 	.watermark-input {
+		width: 100%;
+		box-sizing: border-box;
 		background: var(--color-secondary);
 		color: var(--color-text);
 		border: 1px solid var(--color-primary);
 		padding: 0.55rem 0.7rem;
 		font-size: 14px;
+	}
+
+	.watermark-confirm {
+		width: 100%;
+		background: var(--color-primary);
+		color: var(--color-secondary);
+		border: 2px solid var(--color-primary);
+		padding: 0.7rem 0.9rem;
+		font-size: 14px;
+		font-weight: 700;
+		transition:
+			background-color 0.18s ease,
+			color 0.18s ease,
+			border-color 0.18s ease;
+		cursor: pointer;
+	}
+
+	.watermark-confirm:hover {
+		background: var(--color-accent);
+		color: var(--color-primary);
+		border-color: var(--color-accent);
 	}
 </style>
 
@@ -106,6 +260,38 @@ import ToolButton from "@components/ui/ToolButton.astro";
 	import { PDF_EDITOR_ACTION_EVENT } from "@components/js/pdf-editor-events";
 
 	const toolsRoot = document.querySelector(".sidebar-tools");
+	const watermarkOverlay = document.getElementById("watermark-overlay");
+	const watermarkDialog = document.getElementById("watermark-dialog");
+	const watermarkInput = document.getElementById(
+		"watermark-text",
+	) as HTMLInputElement | null;
+	const watermarkConfirm = document.getElementById("watermark-confirm");
+	const watermarkClose = document.getElementById("watermark-close");
+
+	if (watermarkOverlay && watermarkOverlay.parentElement !== document.body) {
+		document.body.appendChild(watermarkOverlay);
+	}
+
+	function openWatermarkOverlay() {
+		watermarkOverlay?.classList.remove("hidden");
+		watermarkInput?.focus();
+	}
+
+	function closeWatermarkOverlay() {
+		watermarkOverlay?.classList.add("hidden");
+	}
+
+	function dispatchWatermarkAction() {
+		window.dispatchEvent(
+			new CustomEvent(PDF_EDITOR_ACTION_EVENT, {
+				detail: {
+					action: "watermark",
+					watermarkText: watermarkInput?.value?.trim() ?? "",
+				},
+			}),
+		);
+		closeWatermarkOverlay();
+	}
 
 	toolsRoot?.addEventListener("click", (event) => {
 		const target = event.target as HTMLElement;
@@ -114,15 +300,9 @@ import ToolButton from "@components/ui/ToolButton.astro";
 
 		const action = button.dataset.pdfAction;
 		if (!action) return;
-		const watermarkControls = document.getElementById("watermark-controls");
-		const watermarkInput = document.getElementById(
-			"watermark-text"
-		) as HTMLInputElement | null;
 
-		if (action === "watermark" && watermarkControls?.classList.contains("hidden")) {
-			watermarkControls.classList.remove("hidden");
-			button.textContent = "Confirmar";
-			watermarkInput?.focus();
+		if (action === "watermark") {
+			openWatermarkOverlay();
 			return;
 		}
 
@@ -130,14 +310,34 @@ import ToolButton from "@components/ui/ToolButton.astro";
 			new CustomEvent(PDF_EDITOR_ACTION_EVENT, {
 				detail: {
 					action,
-					watermarkText: watermarkInput?.value?.trim() ?? ""
-				}
-			})
+					watermarkText: watermarkInput?.value?.trim() ?? "",
+				},
+			}),
 		);
+	});
 
-		if (action === "watermark") {
-			watermarkControls?.classList.add("hidden");
-			button.textContent = "Marca de agua";
+	watermarkConfirm?.addEventListener("click", () => {
+		dispatchWatermarkAction();
+	});
+
+	watermarkInput?.addEventListener("keydown", (event) => {
+		if (event.key === "Enter") {
+			event.preventDefault();
+			dispatchWatermarkAction();
+		}
+
+		if (event.key === "Escape") {
+			closeWatermarkOverlay();
+		}
+	});
+
+	watermarkClose?.addEventListener("click", () => {
+		closeWatermarkOverlay();
+	});
+
+	watermarkOverlay?.addEventListener("click", (event) => {
+		if (event.target === watermarkOverlay) {
+			closeWatermarkOverlay();
 		}
 	});
 </script>
