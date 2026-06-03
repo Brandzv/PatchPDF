@@ -13,18 +13,18 @@ import SaveIcon from "@components/icons/SaveIcon.astro";
 		<DragAndDropFile />
 	</li>
 	<!-- ------------------------------ -->
-	<h4>
+	<h5 class="section-text">
 		<span>Archivos subidos</span>
-		<div class="menu-separator"></div>
-	</h4>
+	</h5>
 	<li>
+		<div class="menu-separator"></div>
 		<ul class="file-list" id="drop-text">No hay archivos</ul>
+		<div class="menu-separator"></div>
 	</li>
 	<!-- ------------------------------ -->
-	<h4>
+	<h5 class="section-text">
 		<span>Herramientas</span>
-		<div class="menu-separator"></div>
-	</h4>
+	</h5>
 	<li class="edit-list">
 		<ToolButton data-pdf-action="compress">
 			<span class="align-center"> <CompressIcon /> Comprimir</span>
@@ -91,10 +91,11 @@ import SaveIcon from "@components/icons/SaveIcon.astro";
 		margin: 0;
 	}
 
-	.sidebar-tools h4 {
-		font-size: 17px;
+	.sidebar-tools .section-text {
+		font-size: 16px;
 		color: var(--color-text);
 		text-transform: uppercase;
+		margin: 1rem 0 0.5rem 0;
 	}
 
 	.mt-4 {
@@ -104,7 +105,7 @@ import SaveIcon from "@components/icons/SaveIcon.astro";
 	.menu-separator {
 		height: 1px;
 		background-color: var(--color-primary);
-		margin-top: 5px;
+		margin: 10px 0px;
 	}
 	.file-list {
 		list-style: none;
@@ -114,9 +115,9 @@ import SaveIcon from "@components/icons/SaveIcon.astro";
 	}
 
 	.edit-list {
-		display: grid;
+		display: flex;
+		flex-direction: column;
 		gap: 0.5rem;
-		margin: auto;
 	}
 
 	.align-center {
