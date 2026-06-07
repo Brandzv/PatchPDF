@@ -39,6 +39,9 @@ import SaveIcon from "@components/icons/SaveIcon.astro";
 				<PageNumbersIcon /> Numerar páginas</span
 			></ToolButton
 		>
+
+		<div style="flex: 1;"></div>
+
 		<ToolButton data-pdf-action="save"
 			><span class="align-center">
 				<SaveIcon /> Descargar</span
@@ -118,6 +121,7 @@ import SaveIcon from "@components/icons/SaveIcon.astro";
 		display: flex;
 		flex-direction: column;
 		gap: 0.5rem;
+		height: calc(100vh - 356px);
 	}
 
 	.align-center {
