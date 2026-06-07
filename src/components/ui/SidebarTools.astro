@@ -40,7 +40,7 @@ import SaveIcon from "@components/icons/SaveIcon.astro";
 			></ToolButton
 		>
 
-		<div style="flex: 1;"></div>
+		<div class="sidebar-spacer"></div>
 
 		<ToolButton data-pdf-action="save"
 			><span class="align-center">
@@ -89,6 +89,9 @@ import SaveIcon from "@components/icons/SaveIcon.astro";
 
 <style>
 	.sidebar-tools {
+		display: flex;
+		flex-direction: column;
+		min-height: 100%;
 		list-style: none;
 		padding: 0;
 		margin: 0;
@@ -121,7 +124,13 @@ import SaveIcon from "@components/icons/SaveIcon.astro";
 		display: flex;
 		flex-direction: column;
 		gap: 0.5rem;
-		height: calc(100vh - 356px);
+		flex: 1 1 auto;
+		min-height: 0;
+	}
+
+	.sidebar-spacer {
+		flex: 1 1 38px;
+		min-height: 38px;
 	}
 
 	.align-center {
