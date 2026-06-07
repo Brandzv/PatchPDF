@@ -104,10 +104,7 @@ function createPageCard(container: HTMLElement, pageIndex: number) {
 	card.className = "pdf-page-card";
 	card.dataset.pageIndex = String(pageIndex);
 	card.draggable = true;
-	card.style.display = "flex";
-	card.style.flexDirection = "column";
-	card.style.gap = "6px";
-	card.style.height = "302px";
+	card.style.height = "280px";
 
 	const actions = document.createElement("div");
 	actions.className = "pdf-page-actions";
@@ -164,7 +161,7 @@ function createPageCard(container: HTMLElement, pageIndex: number) {
 
 	const canvas = document.createElement("canvas");
 	canvas.classList.add("pdf-page-img", "shadow-brutal");
-	canvas.style.width = "97%";
+	canvas.style.width = "95%";
 	canvas.style.height = "auto";
 	canvas.style.display = "block";
 
