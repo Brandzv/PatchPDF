@@ -104,7 +104,8 @@ function createPageCard(container: HTMLElement, pageIndex: number) {
 	card.className = "pdf-page-card";
 	card.dataset.pageIndex = String(pageIndex);
 	card.draggable = true;
-	card.style.height = "280px";
+	card.style.height = "auto";
+	card.style.padding = "5px";
 
 	const actions = document.createElement("div");
 	actions.className = "pdf-page-actions";
