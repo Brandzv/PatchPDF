@@ -31,7 +31,8 @@ type PreviewState = {
 	isSyncingDocument: boolean;
 };
 
-const THUMBNAIL_SCALE = 0.31;
+const THUMBNAIL_SCALE = 0.55;
+const MAX_THUMBNAIL_PIXEL_RATIO = 2;
 const MAX_CONCURRENT_RENDERS = 4;
 const AUTO_SCROLL_EDGE_SIZE = 140;
 const AUTO_SCROLL_MAX_STEP = 30;
@@ -291,7 +292,10 @@ async function renderPage(
 		scale: THUMBNAIL_SCALE,
 		rotation
 	});
-	const outputScale = Math.min(window.devicePixelRatio || 1, 1.5);
+	const outputScale = Math.min(
+		window.devicePixelRatio || 1,
+		MAX_THUMBNAIL_PIXEL_RATIO
+	);
 	const ctx = canvas.getContext("2d");
 	if (!ctx) return;
 
