@@ -175,9 +175,9 @@ function downloadPdf(pdfBytes: Uint8Array, name: string) {
 function getOutputFileName(files: File[]) {
 	if (files.length === 1) {
 		const original = files[0].name.replace(/\.pdf$/i, "");
-		return `${original}-editado.pdf`;
+		return `${original}-output.pdf`;
 	}
-	return "documento-editado.pdf";
+	return "document-output.pdf";
 }
 
 async function buildWorkingDocument(files: File[]) {
