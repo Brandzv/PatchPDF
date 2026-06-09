@@ -1,6 +1,7 @@
 ﻿---
 import DragAndDropFile from "@components/ui/DragAndDropFile.astro";
 import ToolButton from "@components/ui/ToolButton.astro";
+import AltToolButton from "@components/ui/AltToolButton.astro";
 import CompressIcon from "@components/icons/CompressIcon.astro";
 import WatermarkIcon from "@components/icons/WatermarkIcon.astro";
 import PageNumbersIcon from "@components/icons/PageNumbersIcon.astro";
@@ -42,10 +43,10 @@ import SaveIcon from "@components/icons/SaveIcon.astro";
 
 		<div class="sidebar-spacer"></div>
 
-		<ToolButton data-pdf-action="save"
+		<AltToolButton data-pdf-action="save"
 			><span class="align-center">
 				<SaveIcon /> Descargar</span
-			></ToolButton
+			></AltToolButton
 		>
 	</li>
 </ul>
@@ -65,14 +66,14 @@ import SaveIcon from "@components/icons/SaveIcon.astro";
 		>
 			×
 		</button>
-		<p class="watermark-eyebrow">PatchPDF</p>
-		<h3 class="watermark-title">Agregar marca de agua</h3>
+		<h3 class="watermark-title">
+			<WatermarkIcon className="watermark-title-icon" /> Agregar marca de agua
+		</h3>
 		<p class="watermark-description">
-			Escribe el texto que quieres aplicar a todas las páginas del
-			documento.
+			Ingresa el texto que deseas superponer en las páginas de tu pdf.
 		</p>
 		<label class="watermark-label" for="watermark-text"
-			>Texto de la marca</label
+			>Texto de la marca de agua</label
 		>
 		<input
 			class="watermark-input"
@@ -147,14 +148,7 @@ import SaveIcon from "@components/icons/SaveIcon.astro";
 		align-items: center;
 		justify-content: center;
 		padding: 20px;
-		background:
-			radial-gradient(
-				circle at top,
-				color-mix(in srgb, var(--color-accent) 14%, transparent),
-				transparent 42%
-			),
-			color-mix(in srgb, var(--color-secondary) 76%, transparent);
-		backdrop-filter: blur(10px);
+		background: var(--color-secondary);
 		z-index: 2000;
 	}
 
@@ -169,16 +163,9 @@ import SaveIcon from "@components/icons/SaveIcon.astro";
 		gap: 0.75rem;
 		width: min(100%, 420px);
 		padding: 1.35rem 1.2rem 1.15rem;
-		background: linear-gradient(
-			180deg,
-			color-mix(in srgb, var(--color-secondary) 96%, transparent),
-			color-mix(in srgb, var(--color-secondary) 88%, transparent)
-		);
-		border: 1px solid
-			color-mix(in srgb, var(--color-primary) 18%, transparent);
-		box-shadow:
-			0 20px 40px rgba(0, 0, 0, 0.08),
-			0 2px 0 color-mix(in srgb, var(--color-primary) 16%, transparent);
+		background: var(--color-secondary);
+		border: 2px solid var(--color-primary);
+		box-shadow: 8px 8px 0 var(--color-primary);
 	}
 
 	.watermark-close {
@@ -191,10 +178,10 @@ import SaveIcon from "@components/icons/SaveIcon.astro";
 		align-items: center;
 		justify-content: center;
 		background: transparent;
-		border: 1px solid
-			color-mix(in srgb, var(--color-primary) 18%, transparent);
+		border: none;
 		color: var(--color-text);
 		font-size: 22px;
+		font-weight: 900;
 		line-height: 1;
 		transition:
 			background-color 0.18s ease,
@@ -204,32 +191,33 @@ import SaveIcon from "@components/icons/SaveIcon.astro";
 	}
 
 	.watermark-close:hover {
-		background: var(--color-primary);
+		background: var(--color-accent);
 		color: var(--color-secondary);
-		border-color: var(--color-primary);
+		box-shadow: 4px 4px 0px 0px var(--color-primary);
 	}
 
-	.watermark-eyebrow {
-		margin: 0;
-		color: color-mix(in srgb, var(--color-text) 62%, transparent);
-		font-size: 11px;
-		font-weight: 800;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
+	.watermark-title-icon {
+		margin-right: 8px;
+		color: var(--color-accent);
 	}
 
 	.watermark-title {
+		display: flex;
+		justify-items: center;
 		margin: 0;
 		color: var(--color-text);
 		font-size: 24px;
+		font-weight: 900;
 		line-height: 1.1;
 	}
 
 	.watermark-description {
-		margin: 0 0 0.15rem;
-		color: color-mix(in srgb, var(--color-text) 78%, transparent);
-		font-size: 14px;
-		line-height: 1.5;
+		margin: 0.15rem 0;
+		text-wrap: pretty;
+		color: var(--color-text);
+		font-size: 15px;
+		font-weight: 500;
+		line-height: 1;
 	}
 
 	.watermark-label {
@@ -243,9 +231,10 @@ import SaveIcon from "@components/icons/SaveIcon.astro";
 		box-sizing: border-box;
 		background: var(--color-secondary);
 		color: var(--color-text);
-		border: 1px solid var(--color-primary);
-		padding: 0.55rem 0.7rem;
+		border: 2px solid var(--color-primary);
+		padding: 0.65rem 0.75rem;
 		font-size: 14px;
+		font-weight: 700;
 	}
 
 	.watermark-confirm {
@@ -255,7 +244,8 @@ import SaveIcon from "@components/icons/SaveIcon.astro";
 		border: 2px solid var(--color-primary);
 		padding: 0.7rem 0.9rem;
 		font-size: 14px;
-		font-weight: 700;
+		font-weight: 900;
+		text-transform: uppercase;
 		transition:
 			background-color 0.18s ease,
 			color 0.18s ease,
@@ -265,8 +255,9 @@ import SaveIcon from "@components/icons/SaveIcon.astro";
 
 	.watermark-confirm:hover {
 		background: var(--color-accent);
-		color: var(--color-primary);
-		border-color: var(--color-accent);
+		color: var(--color-secondary);
+		border-color: var(--color-primary);
+		box-shadow: 4px 4px 0 var(--color-primary);
 	}
 </style>
 
