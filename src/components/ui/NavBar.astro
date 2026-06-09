@@ -19,6 +19,7 @@ import GitHubIcon from "@components/icons/Github.astro";
 	<div class="navbar-links">
 		<a
 			href="https://github.com/Brandzv/OhMyPdf"
+			aria-label="Ir al repositorio en GitHub"
 			target="_blank"
 			rel="noopener noreferrer"
 		>
@@ -31,6 +32,7 @@ import GitHubIcon from "@components/icons/Github.astro";
 			<input class="toggle" type="checkbox" id="theme-toggle" />
 			<span class="slider"></span>
 			<span class="card-side"></span>
+			<span class="sr-only">Cambiar tema</span>
 		</label>
 	</div>
 </nav>
@@ -138,6 +140,18 @@ import GitHubIcon from "@components/icons/Github.astro";
 
 	.toggle:checked + .slider:before {
 		transform: translateX(30px);
+	}
+
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
+		border: 0;
 	}
 
 	@media (max-width: 1200px) {
