@@ -1,6 +1,6 @@
 ---
 import MenuIcon from "@components/icons/MenuIcon.astro";
-import Logo from "@assets/logo.webp";
+import Logo from "./logo.svg";
 import GitHubIcon from "@components/icons/Github.astro";
 ---
 
@@ -11,8 +11,8 @@ import GitHubIcon from "@components/icons/Github.astro";
 		</button>
 
 		<a class="navbar-brand" href="/">
-			<img src={Logo.src} width="40" height="40" alt="Logo" />
-			<h1>PatchPDF</h1>
+			<img src="./public/favicon.svg" width="35" height="35" alt="Logo" />
+			<h1 class="app-name">Pafyro</h1>
 		</a>
 	</div>
 
@@ -38,6 +38,10 @@ import GitHubIcon from "@components/icons/Github.astro";
 </nav>
 
 <style>
+	.app-name {
+		letter-spacing: 0.03em;
+		text-decoration-line: underline;
+	}
 	.navbar {
 		background: var(--color-secondary);
 		border-right: 2px solid var(--color-primary);
