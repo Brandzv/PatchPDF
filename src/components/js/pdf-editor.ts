@@ -1,6 +1,5 @@
 import { PDFDocument, StandardFonts, degrees, rgb } from "pdf-lib";
 import * as pdfjsLib from "pdfjs-dist";
-import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import {
 	PDF_EDITOR_ACTION_EVENT,
 	PDF_EDITOR_BUSY_EVENT,
@@ -21,7 +20,10 @@ import {
 	type SidebarPdfAction
 } from "@components/js/pdf-editor-events";
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
+	"pdfjs-dist/build/pdf.worker.min.mjs",
+	import.meta.url
+).href;
 
 type PdfFilesChangedEvent = CustomEvent<PdfFilesChangedDetail>;
 type PdfEditorActionEvent = CustomEvent<PdfEditorActionDetail>;
@@ -69,10 +71,10 @@ function setWorkingPdf(pdfBytes: Uint8Array | null) {
 function dispatchDocumentUpdated(pdfBytes: Uint8Array | null, pageRotations: number[]) {
 	const eventBytes = pdfBytes
 		? (() => {
-				const clone = new Uint8Array(pdfBytes.byteLength);
-				clone.set(pdfBytes);
-				return clone;
-			})()
+			const clone = new Uint8Array(pdfBytes.byteLength);
+			clone.set(pdfBytes);
+			return clone;
+		})()
 		: null;
 
 	window.dispatchEvent(
@@ -105,10 +107,10 @@ function dispatchPageDeleted(
 ) {
 	const eventBytes = pdfBytes
 		? (() => {
-				const clone = new Uint8Array(pdfBytes.byteLength);
-				clone.set(pdfBytes);
-				return clone;
-			})()
+			const clone = new Uint8Array(pdfBytes.byteLength);
+			clone.set(pdfBytes);
+			return clone;
+		})()
 		: null;
 
 	window.dispatchEvent(
@@ -126,10 +128,10 @@ function dispatchPagesReordered(
 ) {
 	const eventBytes = pdfBytes
 		? (() => {
-				const clone = new Uint8Array(pdfBytes.byteLength);
-				clone.set(pdfBytes);
-				return clone;
-			})()
+			const clone = new Uint8Array(pdfBytes.byteLength);
+			clone.set(pdfBytes);
+			return clone;
+		})()
 		: null;
 
 	window.dispatchEvent(

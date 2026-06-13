@@ -1,5 +1,4 @@
 import * as pdfjsLib from "pdfjs-dist";
-import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import {
 	PDF_EDITOR_ACTION_EVENT,
 	PDF_EDITOR_DOCUMENT_UPDATED_EVENT,
@@ -15,7 +14,10 @@ import {
 	type PdfPreviewPageRef
 } from "@components/js/pdf-editor-events";
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
+  "pdfjs-dist/build/pdf.worker.min.mjs",
+  import.meta.url
+).href;
 
 type PdfEditorDocumentUpdatedEvent = CustomEvent<PdfEditorDocumentUpdatedDetail>;
 type PdfPageDeletedEvent = CustomEvent<PdfPageDeletedDetail>;
