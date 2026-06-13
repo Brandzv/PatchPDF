@@ -1,0 +1,9 @@
+{
+	"headers": [{
+		"source": "/(.*).ts",
+		"headers": [{
+			"key": "Content-Type",
+			"value": "application/javascript"
+		}]
+	}]
+}
