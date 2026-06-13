@@ -1,8 +1,6 @@
 ---
 import Sidebar from "@components/ui/SideBar.astro";
 import Layout from "@layouts/Layout.astro";
-import pdfPreview from "@components/js/pdf-preview.ts?url";
-import pdfEditor from "@components/js/pdf-editor.ts?url";
 ---
 
 <Layout
@@ -37,8 +35,13 @@ import pdfEditor from "@components/js/pdf-editor.ts?url";
 	</Sidebar>
 </Layout>
 
-<script type="module" src={pdfPreview}></script>
-<script type="module" src={pdfEditor}></script>
+<script>
+	import "@components/js/pdf-preview.ts";
+</script>
+
+<script>
+	import "@components/js/pdf-editor.ts";
+</script>
 
 <style>
 	.notebook-grid {
