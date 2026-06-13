@@ -54,16 +54,6 @@ Abre [http://localhost:4321](http://localhost:4321) en tu navegador.
 
 ---
 
-## 📦 Comandos disponibles
-
-| Comando        | Descripción                              |
-| -------------- | ---------------------------------------- |
-| `pnpm run dev` | Inicia el servidor de desarrollo         |
-| `pnpm build`   | Genera el build de producción en `dist/` |
-| `pnpm preview` | Previsualiza el build localmente         |
-
----
-
 ## 📁 Estructura del proyecto
 
 ```text
