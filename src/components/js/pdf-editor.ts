@@ -1,5 +1,3 @@
-import { PDFDocument, StandardFonts, degrees, rgb } from "pdf-lib";
-import * as pdfjsLib from "pdfjs-dist";
 import {
 	PDF_EDITOR_ACTION_EVENT,
 	PDF_EDITOR_BUSY_EVENT,
@@ -19,18 +17,31 @@ import {
 	type PdfPreviewPageRef,
 	type SidebarPdfAction
 } from "@components/js/pdf-editor-events";
+let _pdfjsLib: typeof import("pdfjs-dist") | null = null;
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-	"pdfjs-dist/build/pdf.worker.min.mjs",
-	import.meta.url
-).href;
+async function getPdfjsLib() {
+	if (_pdfjsLib) return _pdfjsLib;
+	const lib = await import("pdfjs-dist");
+	lib.GlobalWorkerOptions.workerSrc = new URL(
+		"pdfjs-dist/build/pdf.worker.min.mjs",
+		import.meta.url
+	).href;
+	_pdfjsLib = lib;
+	return lib;
+}
+
+let _pdfLib: typeof import("pdf-lib") | null = null;
+
+async function getPdfLib() {
+	if (_pdfLib) return _pdfLib;
+	_pdfLib = await import("pdf-lib");
+	return _pdfLib;
+}
 
 type PdfFilesChangedEvent = CustomEvent<PdfFilesChangedDetail>;
 type PdfEditorActionEvent = CustomEvent<PdfEditorActionDetail>;
 type PdfPreviewRenderedEvent = CustomEvent<{ pages: PdfPreviewPageRef[] }>;
 
-// Balanced profile tuned to keep decent visual quality while reducing
-// processing time on larger PDFs.
 const COMPRESSION_RENDER_SCALE = 1.5;
 const COMPRESSION_IMAGE_QUALITY = 0.87;
 
@@ -185,6 +196,7 @@ function getOutputFileName(files: File[]) {
 async function buildWorkingDocument(files: File[]) {
 	if (files.length === 0) return new Uint8Array();
 
+	const { PDFDocument } = await getPdfLib();
 	const merged = await PDFDocument.create();
 	for (const file of files) {
 		const bytes = await file.arrayBuffer();
@@ -222,6 +234,7 @@ async function initializeWorkingDocument(files: File[]) {
 		}
 
 		try {
+			const { PDFDocument } = await getPdfLib();
 			const mergedBytes = await buildWorkingDocument(files);
 			const mergedDoc = await PDFDocument.load(mergedBytes, { ignoreEncryption: false });
 			const totalPages = mergedDoc.getPageCount();
@@ -258,6 +271,7 @@ async function deletePage(pageIndex: number) {
 	}
 
 	await runExclusive(async () => {
+		const { PDFDocument } = await getPdfLib();
 		const pdfDoc = await PDFDocument.load(currentBytes, { ignoreEncryption: false });
 		const pageCount = pdfDoc.getPageCount();
 		if (pageIndex < 0 || pageIndex >= pageCount) return;
@@ -285,6 +299,7 @@ async function reorderPages(fromIndex: number, toIndex: number) {
 	}
 
 	await runExclusive(async () => {
+		const { PDFDocument } = await getPdfLib();
 		const sourceDoc = await PDFDocument.load(currentBytes, { ignoreEncryption: false });
 		const pageCount = sourceDoc.getPageCount();
 		if (fromIndex < 0 || toIndex < 0 || fromIndex >= pageCount || toIndex >= pageCount) {
@@ -296,7 +311,7 @@ async function reorderPages(fromIndex: number, toIndex: number) {
 		const [movedIndex] = order.splice(fromIndex, 1);
 		order.splice(toIndex, 0, movedIndex);
 
-		const reorderedDoc = await PDFDocument.create();
+		const reorderedDoc = await (await getPdfLib()).PDFDocument.create();
 		const reorderedPages = await reorderedDoc.copyPages(sourceDoc, order);
 		reorderedPages.forEach((page) => reorderedDoc.addPage(page));
 
@@ -310,6 +325,7 @@ async function reorderPages(fromIndex: number, toIndex: number) {
 }
 
 async function buildOutputPdf(pdfBytes: Uint8Array, pageRotations: number[]) {
+	const { PDFDocument, degrees } = await getPdfLib();
 	const baseDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: false });
 	const pages = baseDoc.getPages();
 
@@ -326,6 +342,7 @@ async function buildOutputPdf(pdfBytes: Uint8Array, pageRotations: number[]) {
 }
 
 async function applyWatermark(pdfBytes: Uint8Array, watermarkText: string) {
+	const { PDFDocument, StandardFonts, degrees, rgb } = await getPdfLib();
 	const pdfDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: false });
 	const font = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
 
@@ -350,6 +367,7 @@ async function applyWatermark(pdfBytes: Uint8Array, watermarkText: string) {
 }
 
 async function applyPageNumbers(pdfBytes: Uint8Array) {
+	const { PDFDocument, StandardFonts, rgb } = await getPdfLib();
 	const pdfDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: false });
 	const font = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
 	const pages = pdfDoc.getPages();
@@ -390,6 +408,7 @@ async function canvasToJpegBytes(canvas: HTMLCanvasElement, quality: number) {
 }
 
 async function compressPdfBytes(pdfBytes: Uint8Array) {
+	const pdfjsLib = await getPdfjsLib();
 	const renderBytes = new Uint8Array(pdfBytes.byteLength);
 	renderBytes.set(pdfBytes);
 	const sourcePdf = await pdfjsLib
@@ -399,6 +418,7 @@ async function compressPdfBytes(pdfBytes: Uint8Array) {
 			useSystemFonts: false
 		})
 		.promise;
+	const { PDFDocument } = await getPdfLib();
 	const compressedPdf = await PDFDocument.create();
 
 	for (let pageNumber = 1; pageNumber <= sourcePdf.numPages; pageNumber += 1) {
@@ -551,5 +571,3 @@ export function initPdfEditor() {
 		if (action === "save") void runSidebarAction("save");
 	});
 }
-
-initPdfEditor();

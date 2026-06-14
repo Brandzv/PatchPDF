@@ -1,4 +1,3 @@
-import * as pdfjsLib from "pdfjs-dist";
 import {
 	PDF_EDITOR_ACTION_EVENT,
 	PDF_EDITOR_DOCUMENT_UPDATED_EVENT,
@@ -13,11 +12,18 @@ import {
 	type PdfPageRotationChangedDetail,
 	type PdfPreviewPageRef
 } from "@components/js/pdf-editor-events";
+let _pdfjsLib: typeof import("pdfjs-dist") | null = null;
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-  "pdfjs-dist/build/pdf.worker.min.mjs",
-  import.meta.url
-).href;
+async function getPdfjsLib() {
+	if (_pdfjsLib) return _pdfjsLib;
+	const lib = await import("pdfjs-dist");
+	lib.GlobalWorkerOptions.workerSrc = new URL(
+		"pdfjs-dist/build/pdf.worker.min.mjs",
+		import.meta.url
+	).href;
+	_pdfjsLib = lib;
+	return lib;
+}
 
 type PdfEditorDocumentUpdatedEvent = CustomEvent<PdfEditorDocumentUpdatedDetail>;
 type PdfPageDeletedEvent = CustomEvent<PdfPageDeletedDetail>;
@@ -26,7 +32,7 @@ type PdfPageRotationChangedEvent = CustomEvent<PdfPageRotationChangedDetail>;
 type RenderTask = () => Promise<void>;
 
 type PreviewState = {
-	pdf: pdfjsLib.PDFDocumentProxy | null;
+	pdf: import("pdfjs-dist").PDFDocumentProxy | null;
 	pageRotations: number[];
 	canvases: HTMLCanvasElement[];
 	renderQueue: Promise<void>[];
@@ -131,6 +137,7 @@ function createPageCard(container: HTMLElement, pageIndex: number) {
 	rotateButton.style.height = "28px";
 	rotateButton.style.padding = "0";
 	rotateButton.style.cursor = "pointer";
+
 	const deleteButton = document.createElement("button");
 	deleteButton.type = "button";
 	deleteButton.className = "pdf-page-action";
@@ -146,6 +153,7 @@ function createPageCard(container: HTMLElement, pageIndex: number) {
 	deleteButton.style.height = "28px";
 	deleteButton.style.padding = "0";
 	deleteButton.style.cursor = "pointer";
+
 	const pageLabel = document.createElement("span");
 	pageLabel.className = "pdf-page-label";
 	pageLabel.textContent = `Pagina ${pageIndex + 1}`;
@@ -247,6 +255,7 @@ function startAutoScroll(clientY: number) {
 }
 
 async function loadPreviewPdf(pdfBytes: Uint8Array) {
+	const pdfjsLib = await getPdfjsLib();
 	return pdfjsLib
 		.getDocument({
 			data: clonePdfBytes(pdfBytes),
@@ -272,13 +281,13 @@ async function runRenderPool(tasks: RenderTask[], concurrency: number) {
 }
 
 async function renderPage(
-	pdf: pdfjsLib.PDFDocumentProxy,
+	pdf: import("pdfjs-dist").PDFDocumentProxy,
 	canvas: HTMLCanvasElement,
 	pageIndex: number,
 	pageRotations: number[]
 ) {
 	const pageNumber = pageIndex + 1;
-	let page: pdfjsLib.PDFPageProxy;
+	let page: import("pdfjs-dist").PDFPageProxy;
 	try {
 		page = await pdf.getPage(pageNumber);
 	} catch (err) {
@@ -317,7 +326,7 @@ async function renderPage(
 }
 
 function queueRenderPage(
-	pdf: pdfjsLib.PDFDocumentProxy,
+	pdf: import("pdfjs-dist").PDFDocumentProxy,
 	canvas: HTMLCanvasElement,
 	pageIndex: number
 ) {
@@ -335,7 +344,7 @@ async function renderPdfBytes(
 	container: HTMLElement,
 	pageRotations: number[]
 ) {
-	let pdf: pdfjsLib.PDFDocumentProxy;
+	let pdf: import("pdfjs-dist").PDFDocumentProxy;
 
 	try {
 		pdf = await loadPreviewPdf(pdfBytes);
@@ -412,7 +421,6 @@ export function initPdfPreview() {
 		startAutoScroll(event.clientY);
 	});
 
-	// No funciona scroll mientras arrastra miniatura
 	container?.addEventListener(
 		"wheel",
 		(event) => {
@@ -614,5 +622,3 @@ export function initPdfPreview() {
 		void queueRenderPage(pdf, canvas, pageIndex);
 	});
 }
-
-initPdfPreview();

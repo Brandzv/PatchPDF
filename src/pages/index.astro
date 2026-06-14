@@ -36,11 +36,13 @@ import Layout from "@layouts/Layout.astro";
 </Layout>
 
 <script>
-	import "@components/js/pdf-preview.ts";
-</script>
+	import { initPdfPreview } from "@components/js/pdf-preview";
+	import { initPdfEditor } from "@components/js/pdf-editor";
 
-<script>
-	import "@components/js/pdf-editor.ts";
+	window.addEventListener("load", () => {
+		initPdfPreview();
+		initPdfEditor();
+	});
 </script>
 
 <style>
