@@ -1,6 +1,5 @@
 ---
-import "@fontsource/atkinson-hyperlegible/400.css";
-import "@fontsource/atkinson-hyperlegible/700.css";
+import { Font } from "astro:assets";
 import "@styles/globals.css";
 import Navbar from "@components/ui/NavBar.astro";
 
@@ -40,6 +39,8 @@ const { title, description } = Astro.props;
 		<meta name="twitter:description" content={description} />
 
 		<meta name="referrer" content="strict-origin-when-cross-origin" />
+
+		<Font cssVariable="--font-atkinson" preload />
 	</head>
 	<body>
 		<div class="container">
@@ -60,7 +61,7 @@ const { title, description } = Astro.props;
 		padding: 0;
 		width: 100%;
 		height: 100%;
-		font-family: "Atkinson Hyperlegible", sans-serif;
+		font-family: var(--font-atkinson), sans-serif;
 		box-sizing: border-box;
 		line-height: 1.6;
 	}
