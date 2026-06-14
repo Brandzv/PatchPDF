@@ -24,7 +24,7 @@ const { title, description } = Astro.props;
 
 		<!-- Favicon -->
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
+		<link rel="apple-touch-icon" sizes="180x180" href="/favicon.png" />
 		<link rel="apple-touch-icon" sizes="180x180" href="/favicon.png" />
 
 		<!-- Open Graph -->
@@ -44,7 +44,9 @@ const { title, description } = Astro.props;
 	<body>
 		<div class="container">
 			<Navbar />
-			<slot />
+			<main>
+				<slot />
+			</main>
 		</div>
 	</body>
 </html>
