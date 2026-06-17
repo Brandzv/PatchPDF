@@ -52,7 +52,6 @@ import DeleteIcon from "@components/icons/DeleteIcon.astro";
 		transform: scale(1.07);
 	}
 
-	/* From Uiverse.io by mrhyddenn */
 	:global(.delete-button) {
 		color: var(--color-text);
 		background: none;
@@ -72,20 +71,24 @@ import DeleteIcon from "@components/icons/DeleteIcon.astro";
 
 <script>
 	const PDF_FILES_CHANGED_EVENT = "pdf-files-changed";
+	const MAX_SIZE_MB = 50;
+	const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
 
-	const fileInput = document.getElementById("file");
+	const fileInput = document.getElementById(
+		"file",
+	) as HTMLInputElement | null;
 	const dropZone = document.getElementById("drop-zone");
 	const fileList = document.getElementById("drop-text");
 	const deleteIconTemplate = document.getElementById("delete-icon-template");
 
 	if (fileInput && dropZone) {
-		let uploadedFiles = [];
+		let uploadedFiles: File[] = [];
 
 		fileInput.value = "";
 
 		// Selección por input
 		fileInput.addEventListener("change", (ev) => {
-			const target = ev.target;
+			const target = ev.target as HTMLInputElement;
 			if (!target || !target.files) return;
 			handleFiles(target.files);
 		});
@@ -112,26 +115,107 @@ import DeleteIcon from "@components/icons/DeleteIcon.astro";
 		});
 
 		dropZone.addEventListener("drop", (e) => {
-			if (!e.dataTransfer) return;
-			handleFiles(e.dataTransfer.files);
+			const dragEvent = e as DragEvent;
+			if (!dragEvent.dataTransfer) return;
+			handleFiles(dragEvent.dataTransfer.files);
 		});
 
-		function handleFiles(files) {
+		function escapeHTML(text: string): string {
+			const div = document.createElement("div");
+			div.textContent = text;
+			return div.innerHTML;
+		}
+
+		async function validatePDF(
+			file: File,
+		): Promise<{ valid: boolean; reason: string | null }> {
+			if (file.type !== "application/pdf") {
+				return {
+					valid: false,
+					reason: `"${file.name}" no es un PDF válido`,
+				};
+			}
+
+			if (file.size > MAX_SIZE_BYTES) {
+				return {
+					valid: false,
+					reason: `"${file.name}" supera el límite de ${MAX_SIZE_MB}MB`,
+				};
+			}
+
+			try {
+				const slice = file.slice(0, 4);
+				const buffer = await slice.arrayBuffer();
+				const header = new Uint8Array(buffer);
+				const signature = String.fromCharCode(...header);
+
+				if (!signature.startsWith("%PDF")) {
+					return {
+						valid: false,
+						reason: `"${file.name}" no es un PDF real (firma inválida)`,
+					};
+				}
+			} catch {
+				return {
+					valid: false,
+					reason: `No se pudo leer "${file.name}"`,
+				};
+			}
+
+			return { valid: true, reason: null };
+		}
+
+		async function handleFiles(files: FileList) {
 			if (!files || files.length === 0) return;
 
-			// Filtrar solo PDFs
-			const validFiles = Array.from(files).filter((file) => {
-				const nameIsPdf = file.name.toLowerCase().endsWith(".pdf");
-				const typeIsPdf = file.type.toLowerCase().includes("pdf");
-				return nameIsPdf || typeIsPdf;
-			});
+			const rejected: string[] = [];
+			const valid: File[] = [];
 
-			if (validFiles.length === 0) return;
+			for (const file of Array.from(files)) {
+				const result = await validatePDF(file);
+				if (result.valid) {
+					valid.push(file);
+				} else {
+					rejected.push(result.reason!);
+				}
+			}
 
-			uploadedFiles = [...uploadedFiles, ...validFiles];
+			if (rejected.length > 0) {
+				showErrors(rejected);
+			}
+
+			if (valid.length === 0) return;
+
+			uploadedFiles = [...uploadedFiles, ...valid];
 			updateFileList();
 			updateInputFiles();
 			emitFilesChanged();
+		}
+
+		function showErrors(errors: string[]) {
+			const existingError = document.getElementById("pdf-error-msg");
+			if (existingError) existingError.remove();
+
+			const div = document.createElement("div");
+			div.id = "pdf-error-msg";
+			div.setAttribute("role", "alert");
+			div.setAttribute("aria-live", "assertive");
+			div.style.cssText = `
+				margin-top: 8px;
+				padding: 8px 12px;
+				border-radius: 6px;
+				background: #ff000020;
+				border: 1px solid #ff000060;
+				color: var(--color-text);
+				font-size: 13px;
+			`;
+
+			div.innerHTML = errors
+				.map((e) => `⚠️ ${escapeHTML(e)}`)
+				.join("<br>");
+			dropZone.insertAdjacentElement("afterend", div);
+
+			setTimeout(() => div.remove(), 5000);
 		}
 
 		function updateFileList() {
@@ -211,6 +295,7 @@ import DeleteIcon from "@components/icons/DeleteIcon.astro";
 		}
 
 		function updateInputFiles() {
+			if (!fileInput) return;
 			const data = new DataTransfer();
 			uploadedFiles.forEach((file) => data.items.add(file));
 			fileInput.files = data.files;
