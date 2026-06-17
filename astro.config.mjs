@@ -14,6 +14,7 @@ export default defineConfig({
     },
     vite: {
         build: {
+            sourcemap: false,
             modulePreload: {
                 polyfill: false,
                 resolveDependencies: (filename, deps) => deps
