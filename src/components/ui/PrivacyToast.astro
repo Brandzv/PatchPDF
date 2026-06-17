@@ -1,0 +1,141 @@
+---
+import PadlockIcon from "@components/icons/PadlockIcon.astro";
+---
+
+<div class="toast hidden" id="privacy-toast" role="status" aria-live="polite">
+	<span class="toast-icon">
+		<PadlockIcon />
+	</span>
+	<p class="toast-text">
+		Tus archivos nunca salen de tu navegador. Todo el procesamiento ocurre
+		localmente en tu dispositivo.
+	</p>
+	<button
+		class="toast-close"
+		id="toast-close"
+		aria-label="Cerrar aviso de privacidad">×</button
+	>
+</div>
+
+<style>
+	.toast {
+		position: fixed;
+		bottom: 24px;
+		right: 24px;
+		z-index: 9999;
+		display: flex;
+		align-items: flex-start;
+		gap: 10px;
+		max-width: 300px;
+		padding: 14px 16px;
+		background: var(--color-secondary);
+		border: 2px solid var(--color-primary);
+		box-shadow: 4px 4px 0 var(--color-primary);
+		color: var(--color-text);
+		font-size: 13px;
+		line-height: 1.5;
+		animation: slide-in 0.3s ease forwards;
+	}
+
+	.toast.hidden {
+		display: none;
+	}
+
+	.toast.hiding {
+		animation: slide-out 0.3s ease forwards;
+	}
+
+	.toast-icon {
+		flex-shrink: 0;
+		font-size: 16px;
+	}
+
+	.toast-text {
+		margin: 0;
+		flex: 1;
+	}
+
+	.toast-close {
+		flex-shrink: 0;
+		background: none;
+		border: none;
+		color: var(--color-text);
+		font-size: 20px;
+		font-weight: 900;
+		line-height: 1;
+		cursor: pointer;
+		padding: 0 2px;
+		opacity: 70%;
+		transition: opacity 0.2s ease;
+	}
+
+	.toast-close:hover {
+		opacity: 100%;
+		color: var(--color-secondary);
+		background: var(--color-accent);
+		box-shadow: 3px 3px 0 var(--color-primary);
+		transition: 0.3s;
+	}
+
+	@keyframes slide-in {
+		from {
+			opacity: 0;
+			transform: translateY(16px);
+		}
+		to {
+			opacity: 1;
+			transform: translateY(0);
+		}
+	}
+
+	@keyframes slide-out {
+		from {
+			opacity: 1;
+			transform: translateY(0);
+		}
+		to {
+			opacity: 0;
+			transform: translateY(16px);
+		}
+	}
+
+	@media (max-width: 480px) {
+		.toast {
+			bottom: 16px;
+			right: 16px;
+			left: 16px;
+			max-width: unset;
+		}
+	}
+</style>
+
+<script>
+	const PRIVACY_TOAST_KEY = "privacy-notice-seen";
+
+	const toast = document.getElementById("privacy-toast");
+	const closeBtn = document.getElementById("toast-close");
+
+	function closeToast() {
+		if (!toast) return;
+		toast.classList.add("hiding");
+		toast.addEventListener(
+			"animationend",
+			() => {
+				toast.classList.add("hidden");
+				toast.classList.remove("hiding");
+			},
+			{ once: true },
+		);
+		localStorage.setItem(PRIVACY_TOAST_KEY, "true");
+	}
+
+	// Solo mostrar si el usuario no lo ha visto antes
+	if (toast && !localStorage.getItem(PRIVACY_TOAST_KEY)) {
+		// Delay para que no aparezca al mismo tiempo que carga la página
+		setTimeout(() => {
+			toast.classList.remove("hidden");
+		}, 800);
+	}
+
+	closeBtn?.addEventListener("click", closeToast);
+</script>

@@ -1,6 +1,7 @@
 ---
 import UploadIcon from "@components/icons/UploadIcon.astro";
 import DeleteIcon from "@components/icons/DeleteIcon.astro";
+import PrivacyToast from "@components/ui/PrivacyToast.astro";
 ---
 
 <label for="file" class="labelFile" id="drop-zone">
@@ -14,6 +15,8 @@ import DeleteIcon from "@components/icons/DeleteIcon.astro";
 <template id="delete-icon-template">
 	<DeleteIcon />
 </template>
+
+<PrivacyToast />
 
 <style>
 	.input {
