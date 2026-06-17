@@ -17,6 +17,7 @@ import {
 	type PdfPreviewPageRef,
 	type SidebarPdfAction
 } from "@components/js/pdf-editor-events";
+
 let _pdfjsLib: typeof import("pdfjs-dist") | null = null;
 
 async function getPdfjsLib() {
@@ -407,53 +408,66 @@ async function canvasToJpegBytes(canvas: HTMLCanvasElement, quality: number) {
 	return new Uint8Array(buffer);
 }
 
+// ── Único cambio: compressPdfBytes ──────────────────────────────
 async function compressPdfBytes(pdfBytes: Uint8Array) {
 	const pdfjsLib = await getPdfjsLib();
 	const renderBytes = new Uint8Array(pdfBytes.byteLength);
 	renderBytes.set(pdfBytes);
-	const sourcePdf = await pdfjsLib
-		.getDocument({
-			data: renderBytes,
-			disableFontFace: true,
-			useSystemFonts: false
-		})
-		.promise;
+
+	const loadingTask = pdfjsLib.getDocument({
+		data: renderBytes,
+		disableFontFace: true,
+		useSystemFonts: false
+	});
+
+	const sourcePdf = await loadingTask.promise;
 	const { PDFDocument } = await getPdfLib();
 	const compressedPdf = await PDFDocument.create();
 
-	for (let pageNumber = 1; pageNumber <= sourcePdf.numPages; pageNumber += 1) {
-		const sourcePage = await sourcePdf.getPage(pageNumber);
-		const outputViewport = sourcePage.getViewport({ scale: 1 });
-		const renderViewport = sourcePage.getViewport({ scale: COMPRESSION_RENDER_SCALE });
-		const canvas = document.createElement("canvas");
-		const context = canvas.getContext("2d");
-		if (!context) {
-			throw new Error("No se pudo inicializar el contexto de compresion.");
+	try {
+		for (let pageNumber = 1; pageNumber <= sourcePdf.numPages; pageNumber += 1) {
+			const sourcePage = await sourcePdf.getPage(pageNumber);
+			const outputViewport = sourcePage.getViewport({ scale: 1 });
+			const renderViewport = sourcePage.getViewport({ scale: COMPRESSION_RENDER_SCALE });
+			const canvas = document.createElement("canvas");
+			const context = canvas.getContext("2d");
+
+			if (!context) {
+				throw new Error("No se pudo inicializar el contexto de compresion.");
+			}
+
+			canvas.width = Math.max(1, Math.floor(renderViewport.width));
+			canvas.height = Math.max(1, Math.floor(renderViewport.height));
+
+			await sourcePage.render({
+				canvas,
+				canvasContext: context,
+				viewport: renderViewport
+			}).promise;
+
+			const imageBytes = await canvasToJpegBytes(canvas, COMPRESSION_IMAGE_QUALITY);
+			const image = await compressedPdf.embedJpg(imageBytes);
+			const page = compressedPdf.addPage([outputViewport.width, outputViewport.height]);
+
+			page.drawImage(image, {
+				x: 0,
+				y: 0,
+				width: outputViewport.width,
+				height: outputViewport.height
+			});
+
+			// 🧹 Liberar buffer del canvas de cada página
+			canvas.width = 0;
+			canvas.height = 0;
 		}
-
-		canvas.width = Math.max(1, Math.floor(renderViewport.width));
-		canvas.height = Math.max(1, Math.floor(renderViewport.height));
-
-		await sourcePage.render({
-			canvas,
-			canvasContext: context,
-			viewport: renderViewport
-		}).promise;
-
-		const imageBytes = await canvasToJpegBytes(canvas, COMPRESSION_IMAGE_QUALITY);
-		const image = await compressedPdf.embedJpg(imageBytes);
-		const page = compressedPdf.addPage([outputViewport.width, outputViewport.height]);
-
-		page.drawImage(image, {
-			x: 0,
-			y: 0,
-			width: outputViewport.width,
-			height: outputViewport.height
-		});
+	} finally {
+		// 🧹 Destruir documento pdfjs y liberar workers e internos
+		await sourcePdf.destroy();
 	}
 
 	return compressedPdf.save({ useObjectStreams: true });
 }
+// ────────────────────────────────────────────────────────────────
 
 async function runSidebarAction(action: SidebarPdfAction) {
 	const currentBytes = state.workingPdfBytes;
