@@ -210,25 +210,20 @@ import GitHubIcon from "@components/icons/Github.astro";
 		});
 
 		// Theme toggle
-		const themeToggle = document.getElementById("theme-toggle");
-		const savedTheme = localStorage.getItem("theme") || "light";
+		const themeToggle = document.getElementById(
+			"theme-toggle",
+		) as HTMLInputElement | null;
+		const savedTheme = localStorage.getItem("theme") ?? "light";
 		document.documentElement.className = savedTheme;
 
-		themeToggle?.addEventListener("click", () => {
-			const newTheme = document.documentElement.classList.contains("dark")
-				? "light"
-				: "dark";
-			document.documentElement.className = newTheme;
-			localStorage.setItem("theme", newTheme);
-		});
+		if (themeToggle) {
+			themeToggle.checked = savedTheme === "dark";
 
-		const toggle = document.getElementById(
-			"theme-toggle",
-		) as HTMLInputElement;
-		if (toggle) {
-			toggle.checked = localStorage.getItem("tema") === "light";
-			toggle.onchange = () =>
-				localStorage.setItem("tema", toggle.checked ? "light" : "dark");
+			themeToggle.addEventListener("change", () => {
+				const newTheme = themeToggle.checked ? "dark" : "light";
+				document.documentElement.className = newTheme;
+				localStorage.setItem("theme", newTheme);
+			});
 		}
 	});
 </script>
