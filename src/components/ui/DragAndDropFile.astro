@@ -147,12 +147,12 @@ import PrivacyToast from "@components/ui/PrivacyToast.astro";
 			}
 
 			try {
-				const slice = file.slice(0, 4);
+				const slice = file.slice(0, 5);
 				const buffer = await slice.arrayBuffer();
 				const header = new Uint8Array(buffer);
 				const signature = String.fromCharCode(...header);
 
-				if (!signature.startsWith("%PDF")) {
+				if (!signature.startsWith("%PDF-")) {
 					return {
 						valid: false,
 						reason: `"${file.name}" no es un PDF real (firma inválida)`,
